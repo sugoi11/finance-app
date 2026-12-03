@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finance Tracker</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1F22" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer onload="window.onChartReady&&window.onChartReady()"></script>
+<style>
+:root{
+  --bg:#F7F7F5; --card:#FFFFFF; --card2:#EFEFEC; --text:#1E1F22; --muted:#5C5F66; --line:#E2E2DD;
+  --green:#2E7D4F; --green-text:#2E7D4F; --green-soft:rgba(46,125,79,.12);
+  --red:#B3203A; --red-text:#B3203A; --red-soft:rgba(179,32,58,.10);
+  --track:#E6E7E2; --gray-chart:#9A9DA3; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);
+  --tabh:64px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1E1F22; --card:#2A2B2F; --card2:#33353A; --text:#F7F7F5; --muted:#AEB0B6; --line:#3A3C41;
+    --green-text:#62C08D; --green-soft:rgba(98,192,141,.14);
+    --red-text:#F2788B; --red-soft:rgba(242,120,139,.13);
+    --track:#3A3C41; --gray-chart:#7D8087; --shadow:none;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans TC","Noto Sans",sans-serif;font-size:16px;line-height:1.4;
+  -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+.hidden{display:none!important}
+.num,.big,.amt{font-variant-numeric:tabular-nums}
+
+/* ---------- layout ---------- */
+#app{min-height:100vh;min-height:100dvh}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;
+  padding:calc(var(--sat) + 10px) calc(var(--sar) + 16px) 10px calc(var(--sal) + 16px);background:var(--bg)}
+.topbar .title{font-size:22px;font-weight:700;flex:1;display:flex;align-items:center;gap:6px}
+.iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--text)}
+.iconbtn:active{background:var(--card2)}
+.iconbtn svg{width:24px;height:24px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--card);font-size:13px;font-weight:600;min-height:36px;box-shadow:var(--shadow)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.synced .dot{background:var(--green)}
+.pill.saving .dot{background:var(--muted);animation:pulse 1s infinite}
+.pill.error{color:var(--red-text)} .pill.error .dot{background:var(--red)}
+@keyframes pulse{50%{opacity:.3}}
+main{padding:0 calc(var(--sar) + 16px) calc(var(--tabh) + var(--sab) + 96px) calc(var(--sal) + 16px);max-width:640px;margin:0 auto}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);
+  padding:0 var(--sar) var(--sab) var(--sal)}
+.tabbar button{flex:1;height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);font-weight:600}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--green-text)}
+.fabwrap{position:fixed;z-index:25;right:calc(var(--sar) + 16px);bottom:calc(var(--tabh) + var(--sab) + 14px);display:flex;align-items:center;gap:10px}
+.fab{background:var(--green);color:#fff;font-weight:700;font-size:17px;padding:0 22px;height:56px;border-radius:28px;box-shadow:0 6px 18px rgba(46,125,79,.35)}
+.fab-mini{background:var(--card);color:var(--green-text);font-weight:700;font-size:14px;height:44px;padding:0 14px;border-radius:22px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.fab:active,.fab-mini:active,.btn:active{transform:scale(.97)}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border-radius:20px;padding:18px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card.over{box-shadow:inset 0 0 0 2px var(--red)}
+.card h2{margin:0 0 10px;font-size:17px}
+.label{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+.big{font-size:36px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.mid{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.subs{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:var(--muted);font-size:14px}
+.subs b{color:var(--text);font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.small{font-size:13px;color:var(--muted)}
+.muted{color:var(--muted)}
+.neg{color:var(--red-text)} .pos{color:var(--green-text)}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.bar{height:10px;border-radius:6px;background:var(--track);overflow:hidden;margin:8px 0 4px}
+.bar span{display:block;height:100%;border-radius:6px;background:var(--green);transition:width .3s}
+.bar.warn span{background:var(--red);opacity:.6}
+.bar.over span{background:var(--red)}
+.bar.debt span{background:var(--red)}
+.bar.thin{height:7px;margin:6px 0 2px}
+.warnline{color:var(--red-text);font-size:13px;font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--green);color:#fff}
+.badge.soft{background:var(--green-soft);color:var(--green-text)}
+.badge.red{background:var(--red-soft);color:var(--red-text)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px}
+.list-item{padding:10px 0;border-top:1px solid var(--line)}
+.list-item:first-child{border-top:0}
+.ratenote{font-size:12px;color:var(--muted);margin-top:10px}
+
+/* ---------- month bar ---------- */
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px;background:var(--card);border-radius:16px;box-shadow:var(--shadow)}
+.monthbar .mbtn{width:56px;height:52px;font-size:28px;color:var(--text);border-radius:16px}
+.monthbar .mbtn:active{background:var(--card2)}
+.mlabel{text-align:center;font-weight:700;font-size:17px}
+.link{color:var(--green-text);font-weight:600;font-size:13px;padding:4px 6px}
+
+/* ---------- buttons, forms ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;font-weight:700;background:var(--card2);color:var(--text)}
+.btn.primary{background:var(--green);color:#fff}
+.btn.danger{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.outline-red{background:transparent;color:var(--red-text);box-shadow:inset 0 0 0 1.5px var(--red-text)}
+.btn.block{width:100%}
+.btn.sm{min-height:40px;padding:0 14px;font-size:14px;border-radius:12px}
+.btn[disabled]{opacity:.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btns .btn{flex:1}
+.seg{display:flex;background:var(--card2);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:42px;border-radius:11px;font-weight:700;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.seg.exp button.on.e{color:var(--red-text)} .seg.exp button.on.i{color:var(--green-text)}
+.field{display:block;margin:12px 0}
+.field > span{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.input,select.input,textarea.input{width:100%;min-height:50px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 22px,calc(100% - 15px) 22px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.input:focus{border-color:var(--green)}
+input[type=date].input{display:block}
+.amountbox{display:flex;align-items:center;gap:8px;margin:14px 0}
+.amountbox .input{font-size:34px;font-weight:800;min-height:68px;text-align:left}
+.amountbox .seg{flex:0 0 132px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{padding:0 14px;min-height:42px;border-radius:21px;background:var(--card2);font-size:14px;font-weight:600}
+.chip.on{background:var(--green);color:#fff}
+.chip.on.e{background:var(--red)}
+.err{color:var(--red-text);font-size:14px;font-weight:600;margin-top:8px;min-height:1em}
+.hint{font-size:13px;color:var(--muted);margin-top:6px}
+
+/* ---------- transactions ---------- */
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.filters .seg,.filters .search{grid-column:1/-1}
+.filters .input{min-height:44px;padding:9px 12px;font-size:15px}
+.filters select.input{background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px}
+.dayhead{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--muted);margin:16px 4px 6px}
+.txrow{display:flex;width:100%;align-items:center;gap:12px;text-align:left;background:var(--card);padding:12px 14px;min-height:62px;border-radius:0}
+.txgroup{border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.txgroup .txrow + .txrow{border-top:1px solid var(--line)}
+.txrow:active{background:var(--card2)}
+.avatar{flex:0 0 38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:15px}
+.avatar.expense{background:var(--red-soft);color:var(--red-text)}
+.avatar.income{background:var(--green-soft);color:var(--green-text)}
+.txmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.txcat{font-weight:600}
+.txnote{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txamt{text-align:right;font-weight:700;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-end}
+.txamt small{font-weight:500;color:var(--muted);font-size:12px}
+.txamt.expense{color:var(--red-text)} .txamt.income{color:var(--green-text)}
+
+/* ---------- budgets ---------- */
+.budrow{display:block;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.budrow:first-of-type{border-top:0}
+.budrow .row b{font-weight:700}
+
+/* ---------- goals/debts ---------- */
+.gcard .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.gcard .actions .btn{flex:1 1 auto;min-width:0;white-space:nowrap;padding:0 12px}
+.table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.table th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);text-align:left;font-weight:700;padding:6px 4px}
+.table td{padding:9px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.table td.r,.table th.r{text-align:right}
+.xbtn{color:var(--muted);font-size:18px;width:36px;height:36px;border-radius:10px}
+.xbtn:active{background:var(--card2)}
+
+/* ---------- reports ---------- */
+.chartbox{position:relative;height:240px}
+.chartbox.donut{height:220px}
+.legend .row{padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.legend .row:first-child{border-top:0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:middle}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:left}
+.stat3 .v{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+
+/* ---------- settings ---------- */
+.setrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.setrow:first-child{border-top:0}
+.setrow .name{flex:1;text-align:left;min-height:40px;font-weight:600}
+
+/* ---------- sheet ---------- */
+.sheetwrap{position:fixed;inset:0;z-index:50}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.45);animation:fade .2s}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;
+  padding:10px calc(var(--sar) + 18px) calc(var(--sab) + 20px) calc(var(--sal) + 18px);animation:up .22s ease-out;max-width:640px;margin:0 auto}
+.sheet:before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet h3{margin:4px 0 12px;font-size:20px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@keyframes fade{from{opacity:0}}
+.toast{position:fixed;left:50%;bottom:calc(var(--tabh) + var(--sab) + 84px);transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;
+  background:var(--text);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:14px;transition:.25s;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- lock & setup ---------- */
+.screen{min-height:100vh;min-height:100dvh;padding:calc(var(--sat) + 24px) calc(var(--sar) + 22px) calc(var(--sab) + 24px) calc(var(--sal) + 22px);max-width:520px;margin:0 auto}
+#lock{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lockicon{width:64px;height:64px;border-radius:20px;background:var(--green);display:grid;place-items:center;margin-bottom:16px}
+.lockicon svg{width:32px;height:32px;color:#fff}
+.dots{display:flex;gap:18px;margin:22px 0 10px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}
+.dots i.f{background:var(--text);border-color:var(--text)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,78px);gap:14px 26px;margin-top:18px}
+.keypad button{height:78px;border-radius:50%;background:var(--card);font-size:28px;font-weight:600;box-shadow:var(--shadow)}
+.keypad button:active{background:var(--card2)}
+.keypad button.txt{background:none;box-shadow:none;font-size:15px;color:var(--green-text)}
+#setup h1{font-size:28px;margin:8px 0 6px}
+#setup p{color:var(--muted);margin:0 0 8px}
+.steps{font-size:14px;color:var(--muted);padding-left:18px}
+</style>
+</head>
+<body>
+
+<div id="setup" class="screen hidden"></div>
+<div id="lock" class="screen hidden"></div>
+
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="title" id="title">Home</div>
+    <button id="syncPill" class="pill" data-act="syncPill"><span class="dot"></span><span id="syncText">…</span></button>
+    <button class="iconbtn" id="gearBtn" data-act="openSettings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+  <main id="view"></main>
+  <div class="fabwrap" id="fabwrap">
+    <button class="fab-mini" data-act="addIncome">+ Income</button>
+    <button class="fab" data-act="addExpense">+ Add expense</button>
+  </div>
+  <nav class="tabbar" id="tabbar">
+    <button data-act="tab" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button data-act="tab" data-tab="tx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Transactions</button>
+    <button data-act="tab" data-tab="budgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4"/></svg>Budgets</button>
+    <button data-act="tab" data-tab="gd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-11a7 7 0 0 1 14 0c0 6.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Goals &amp; Debts</button>
+    <button data-act="tab" data-tab="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
+  </nav>
+</div>
+
+<div id="sheetWrap" class="sheetwrap hidden"><div class="backdrop" data-act="closeSheet"></div><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Personal Finance Tracker — single-file PWA
+   Data lives in ONE JSON file in your private GitHub repo.
+   No tokens or data are stored in this code.
+   ===================================================================== */
+
+const APP_VERSION = '1.0.0';
+const $ = s => document.querySelector(s);
+const EPOCH = '2000-01-01T00:00:00.000Z';
+const DEBT_CAT = 'e-debt-payment';
+const LOCK_AFTER_MS = 5 * 60 * 1000;
+const FALLBACK_RATE = 0.52; // only used if no rate has ever been fetched or entered
+const LS = { cfg:'ft_cfg', pin:'ft_pin', data:'ft_data', dirty:'ft_dirty', rate:'ft_rate',
+             lastCur:'ft_lastcur', lastSync:'ft_lastsync' };
+const COLLS = ['categories','transactions','budgets','goals','goalTx','debts','debtTx'];
+
+/* ---------------- storage helpers ---------------- */
+function lsGet(k, d = null){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('Phone storage is full — could not save locally'); } }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+const cfg = () => lsGet(LS.cfg);
+const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+  : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const nowISO = () => new Date().toISOString();
+
+/* ---------------- dates ---------------- */
+const pad = n => String(n).padStart(2, '0');
+const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr = () => isoDate(new Date());
+const curMonth = () => todayStr().slice(0, 7);
+function addMonths(ym, n){ let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(m)}`; }
+function monthEnd(ym){ const [y, m] = ym.split('-').map(Number); return `${ym}-${pad(new Date(y, m, 0).getDate())}`; }
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const monthLabel = ym => MONTHS[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+const monthShort = ym => MONTHS[+ym.slice(5) - 1].slice(0, 3) + ' ' + ym.slice(0, 4);
+const monthTiny = ym => MONTHS[+ym.slice(5) - 1].slice(0, 3);
+const dayLabel = ds => new Date(ds + 'T00:00:00').toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+const dateLabel = ds => ds ? new Date(ds + 'T00:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '';
+function monthDiff(a, b){ return (+b.slice(0,4) - +a.slice(0,4)) * 12 + (+b.slice(5,7) - +a.slice(5,7)); }
+
+/* ---------------- money ---------------- */
+const round2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function fmt(v, cur = 'TWD'){
+  v = Number(v) || 0;
+  const sign = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (cur === 'PHP'){ const r = round2(a); return sign + '₱' + (Number.isInteger(r) ? nf0.format(r) : nf2.format(r)); }
+  return sign + 'NT$' + nf0.format(Math.round(a));
+}
+const fmtSigned = (v, cur) => (v > 0 ? '+' : '') + fmt(v, cur);
+function parseAmt(s){ const v = parseFloat(String(s || '').replace(/[,\s]/g, '')); return isFinite(v) ? round2(v) : NaN; }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------------- exchange rate ---------------- */
+const rateInfo = () => lsGet(LS.rate);
+function curRate(){ const r = rateInfo(); return r && r.rate > 0 ? r.rate : null; }
+const rateNow = () => curRate() || FALLBACK_RATE;
+const txTWD = t => t.currency === 'PHP' ? t.amount * (t.rate || rateNow()) : t.amount;
+const toTWD = (amt, cur) => cur === 'PHP' ? amt * rateNow() : amt;
+function rateLine(){
+  const r = rateInfo();
+  if (!r) return `No exchange rate yet — using an estimate (₱1 = NT$${FALLBACK_RATE}). Set one in Settings.`;
+  return `₱1 = NT$${r.rate.toFixed(4)} · ${r.manual ? 'manual rate' : 'rate as of ' + dateLabel(r.asOf)}`;
+}
+let rateBusy = false;
+async function refreshRate(force){
+  const r = rateInfo();
+  if (r && r.manual && !force) return false;
+  if (!force && r && r.fetchedDay === todayStr()) return false;
+  if (!navigator.onLine || rateBusy) return false;
+  rateBusy = true;
+  const sources = [
+    async () => {
+      const res = await fetch('https://open.er-api.com/v6/latest/PHP', { cache: 'no-store' });
+      const j = await res.json();
+      if (j.result !== 'success' || !j.rates || !(j.rates.TWD > 0)) throw new Error('bad');
+      return { rate: j.rates.TWD, asOf: isoDate(new Date(j.time_last_update_unix * 1000)), source: 'open.er-api.com' };
+    },
+    async () => {
+      const res = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/php.json', { cache: 'no-store' });
+      const j = await res.json();
+      if (!j.php || !(j.php.twd > 0)) throw new Error('bad');
+      return { rate: j.php.twd, asOf: j.date, source: 'fawazahmed0 currency-api' };
+    }
+  ];
+  try{
+    for (const s of sources){
+      try{ const v = await s(); lsSet(LS.rate, { ...v, fetchedDay: todayStr(), manual: false }); render(false); return true; }catch(e){}
+    }
+    return false;
+  } finally { rateBusy = false; }
+}
+
+/* ---------------- data model ---------------- */
+const DEFAULT_EXP = ['Food & Dining','Groceries','Transport','Rent/Housing','Bills & Utilities','Phone & Internet','Shopping','Health','Entertainment','Personal Care','Education','Gifts','Travel','Debt Payment','Other'];
+const DEFAULT_INC = ['Salary','Freelance','Gifts','Other'];
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+function emptyData(){
+  // Default categories use fixed IDs + timestamps, so two phones set up separately merge cleanly.
+  const c = [];
+  DEFAULT_EXP.forEach((n, i) => c.push({ id: 'e-' + slug(n), name: n, type: 'expense', order: i, system: n === 'Debt Payment', createdAt: EPOCH, updatedAt: EPOCH }));
+  DEFAULT_INC.forEach((n, i) => c.push({ id: 'i-' + slug(n), name: n, type: 'income', order: i, createdAt: EPOCH, updatedAt: EPOCH }));
+  return { schema: 1, meta: { debtStrategy: 'avalanche', updatedAt: EPOCH }, categories: c,
+    transactions: [], budgets: [], goals: [], goalTx: [], debts: [], debtTx: [] };
+}
+function normalize(d){
+  if (!d || typeof d !== 'object') d = emptyData();
+  for (const k of COLLS) if (!Array.isArray(d[k])) d[k] = [];
+  if (!d.meta) d.meta = { debtStrategy: 'avalanche', updatedAt: EPOCH };
+  if (!d.categories.length) d.categories = emptyData().categories;
+  d.schema = 1;
+  return d;
+}
+let DB = null;
+function loadDB(){ DB = normalize(lsGet(LS.data)); }
+function saveDB(){ lsSet(LS.data, DB); }
+const live = k => DB[k].filter(r => !r.deleted);
+function upsert(k, rec){
+  const now = nowISO();
+  const i = DB[k].findIndex(r => r.id === rec.id);
+  if (i < 0) DB[k].push({ ...rec, createdAt: rec.createdAt || now, updatedAt: now });
+  else DB[k][i] = { ...DB[k][i], ...rec, updatedAt: now };
+}
+function removeRec(k, id){ const r = DB[k].find(r => r.id === id); if (r){ r.deleted = true; r.updatedAt = nowISO(); } }
+function commit(msg){ saveDB(); markDirty(); render(); if (msg) toast(msg); }
+
+/* Merge two copies record-by-record (by ID). Newer updatedAt wins. Deletions are kept as "deleted" markers. */
+function mergeData(remote, local){
+  remote = normalize(JSON.parse(JSON.stringify(remote)));
+  let localNews = false, remoteNews = false;
+  const out = { schema: 1 };
+  for (const k of COLLS){
+    const m = new Map();
+    for (const r of remote[k]) m.set(r.id, r);
+    const lm0 = new Map((local[k] || []).map(r => [r.id, r]));
+    for (const r of remote[k]){ const l = lm0.get(r.id); if (!l || (r.updatedAt || '') > (l.updatedAt || '')) remoteNews = true; }
+    for (const r of (local[k] || [])){
+      const e = m.get(r.id);
+      if (!e){ m.set(r.id, r); localNews = true; }
+      else if ((r.updatedAt || '') > (e.updatedAt || '')){ m.set(r.id, r); localNews = true; }
+    }
+    out[k] = [...m.values()];
+  }
+  const rm = remote.meta || {}, lm = (local && local.meta) || {};
+  if ((lm.updatedAt || '') > (rm.updatedAt || '')){ out.meta = lm; localNews = true; }
+  else { out.meta = rm; if ((rm.updatedAt || '') > (lm.updatedAt || '')) remoteNews = true; }
+  return { data: out, localNews, remoteNews };
+}
+
+/* ---------------- domain helpers ---------------- */
+const cats = type => live('categories').filter(c => c.type === type).sort((a, b) => a.order - b.order);
+const catById = id => DB.categories.find(c => c.id === id);
+const catName = id => (catById(id) || {}).name || 'Uncategorized';
+const txIn = ym => live('transactions').filter(t => t.date && t.date.slice(0, 7) === ym);
+function monthStats(ym){
+  const s = { exp: 0, inc: 0, expPHP: 0, expTWD: 0, incPHP: 0, incTWD: 0, byCat: {}, count: 0 };
+  for (const t of txIn(ym)){
+    const v = txTWD(t); s.count++;
+    if (t.type === 'expense'){
+      s.exp += v; s[t.currency === 'PHP' ? 'expPHP' : 'expTWD'] += t.amount;
+      s.byCat[t.categoryId] = (s.byCat[t.categoryId] || 0) + v;
+    } else { s.inc += v; s[t.currency === 'PHP' ? 'incPHP' : 'incTWD'] += t.amount; }
+  }
+  s.net = s.inc - s.exp;
+  return s;
+}
+const budgetId = catId => 'b-' + (catId || 'overall');
+const budgetFor = catId => live('budgets').find(b => b.id === budgetId(catId));
+function budgetState(spent, limit){ const p = limit > 0 ? spent / limit * 100 : 0; return p > 100 ? 'over' : p >= 80 ? 'warn' : 'ok'; }
+function bar(pct, cls){ return `<div class="bar ${cls || ''}"><span style="width:${Math.min(100, Math.max(0, pct)).toFixed(1)}%"></span></div>`; }
+
+/* goals */
+const goalTxs = id => live('goalTx').filter(x => x.goalId === id).sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+const goalBal = (id, until) => round2(goalTxs(id).filter(x => !until || x.date <= until).reduce((s, x) => s + x.amount, 0));
+
+/* debts: balance is rebuilt from events (open / payment / adjust) */
+function debtEvents(id){
+  const rank = { open: 0, adjust: 1, payment: 2 };
+  return live('debtTx').filter(e => e.debtId === id)
+    .sort((a, b) => a.date.localeCompare(b.date) || (rank[a.kind] - rank[b.kind]) || a.createdAt.localeCompare(b.createdAt));
+}
+function replayDebt(id, until){
+  let bal = 0; const rows = [];
+  for (const e of debtEvents(id)){
+    if (until && e.date > until) break;
+    if (e.kind === 'payment') bal = Math.max(0, round2(bal - e.amount)); else bal = round2(e.balance);
+    rows.push({ e, bal });
+  }
+  return { bal, rows };
+}
+const debtBal = (id, until) => replayDebt(id, until).bal;
+function payoffMonths(bal, apr, pay){
+  if (bal <= 0.005) return 0;
+  const r = apr / 100 / 12;
+  if (!(pay > 0)) return Infinity;
+  if (r > 0 && pay <= bal * r + 1e-9) return Infinity;
+  let n = 0;
+  while (bal > 0.005 && n < 1200){ bal = bal * (1 + r) - pay; n++; }
+  return n >= 1200 ? Infinity : n;
+}
+function orderedDebts(){
+  const s = DB.meta.debtStrategy || 'avalanche';
+  const all = live('debts').map(d => ({ ...d, bal: debtBal(d.id) }));
+  const active = all.filter(d => d.bal > 0.005), done = all.filter(d => d.bal <= 0.005);
+  const k = d => toTWD(d.bal, d.currency);
+  active.sort(s === 'snowball' ? (a, b) => k(a) - k(b) : (a, b) => (b.apr - a.apr) || (k(a) - k(b)));
+  return { active, done, strategy: s };
+}
+/* Whole-plan simulation in TWD: each debt gets its planned payment; once a debt is gone, its payment rolls to the next one in strategy order. */
+function simulateAll(active){
+  const ds = active.map(d => ({ bal: toTWD(d.bal, d.currency), r: (d.apr || 0) / 100 / 12, pay: toTWD(d.payment || 0, d.currency) }));
+  if (!ds.length) return { months: 0 };
+  const budget = ds.reduce((s, d) => s + d.pay, 0);
+  if (budget <= 0) return { months: Infinity };
+  let m = 0;
+  while (ds.some(d => d.bal > 0.005)){
+    m++; if (m > 1200) return { months: Infinity };
+    let pool = budget, interest = 0;
+    for (const d of ds) if (d.bal > 0.005){ const i = d.bal * d.r; interest += i; d.bal += i; }
+    if (m === 1 && interest >= budget) return { months: Infinity };
+    for (const d of ds) if (d.bal > 0.005 && pool > 0){ const p = Math.min(d.pay, d.bal, pool); d.bal -= p; pool -= p; }
+    for (const d of ds){ if (pool <= 0) break; if (d.bal > 0.005){ const p = Math.min(pool, d.bal); d.bal -= p; pool -= p; } }
+  }
+  return { months: m };
+}
+
+/* ---------------- GitHub sync ---------------- */
+let syncStatus = 'synced', syncErr = '', syncing = false, syncAgain = false, syncTimer = null, editSeq = 0;
+function ghBase(c){
+  return `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`;
+}
+const ghPath = c => c.path.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+const ghHeaders = (c, accept) => ({ Authorization: 'Bearer ' + c.token, Accept: accept || 'application/vnd.github+json' });
+function b64ToUtf8(b64){ const bin = atob(b64.replace(/\s/g, '')); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return new TextDecoder().decode(bytes); }
+function utf8ToB64(str){ const bytes = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(bin); }
+class GhError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+function ghMessage(status, where){
+  if (status === 401) return 'GitHub rejected the token (expired or wrong). Update it in Settings → GitHub connection.';
+  if (status === 403) return 'The token is not allowed to ' + (where === 'write' ? 'save to' : 'read') + ' this repo. It needs "Contents: Read and write" on this repo.';
+  if (status === 404) return 'Repo not found, or the token has no access to it. Check the username and repo name.';
+  if (status === 0) return 'Could not reach GitHub.';
+  return 'GitHub error ' + status + '.';
+}
+async function ghGet(c){
+  const url = `${ghBase(c)}/contents/${ghPath(c)}`;
+  let res;
+  try{ res = await fetch(url, { headers: ghHeaders(c), cache: 'no-store' }); }catch(e){ throw new GhError(0, ghMessage(0)); }
+  if (res.status === 404) return { data: null, sha: null };
+  if (!res.ok) throw new GhError(res.status, ghMessage(res.status, 'read'));
+  const j = await res.json();
+  let text;
+  if (j.content && j.encoding === 'base64') text = b64ToUtf8(j.content);
+  else { // files over 1 MB: ask for the raw file
+    const raw = await fetch(url, { headers: ghHeaders(c, 'application/vnd.github.raw+json'), cache: 'no-store' });
+    if (!raw.ok) throw new GhError(raw.status, ghMessage(raw.status, 'read'));
+    text = await raw.text();
+  }
+  let data;
+  try{ data = JSON.parse(text || '{}'); }catch(e){ throw new GhError(-1, 'The data file in GitHub is not valid JSON. Nothing was overwritten — fix or restore the file in GitHub.'); }
+  return { data: normalize(data), sha: j.sha };
+}
+async function ghPut(c, data, sha){
+  const body = { message: 'Update finance data ' + nowISO(), content: utf8ToB64(JSON.stringify(data)) };
+  if (sha) body.sha = sha;
+  let res;
+  try{ res = await fetch(`${ghBase(c)}/contents/${ghPath(c)}`, { method: 'PUT', headers: { ...ghHeaders(c), 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch(e){ throw new GhError(0, ghMessage(0)); }
+  if (res.status === 409 || res.status === 422) return { conflict: true };
+  if (!res.ok) throw new GhError(res.status, ghMessage(res.status, 'write'));
+  const j = await res.json();
+  return { sha: j.content && j.content.sha };
+}
+function markDirty(){
+  lsSet(LS.dirty, true); editSeq++;
+  setStatus(navigator.onLine ? 'saving' : 'offline');
+  clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1500);
+}
+async function sync(){
+  const c = cfg(); if (!c) return;
+  if (syncing){ syncAgain = true; return; }
+  if (!navigator.onLine){ setStatus('offline'); return; }
+  clearTimeout(syncTimer);
+  syncing = true; setStatus('saving');
+  const seqAtStart = editSeq;
+  let gotRemote = false;
+  try{
+    let done = false;
+    for (let attempt = 0; attempt < 5 && !done; attempt++){
+      const remote = await ghGet(c);                       // 1. read latest from GitHub
+      let merged, needPut;
+      if (remote.data){ const m = mergeData(remote.data, DB); merged = m.data; needPut = m.localNews; if (m.remoteNews) gotRemote = true; }
+      else { merged = DB; needPut = true; }                // file doesn't exist yet: create it
+      DB = normalize(merged); saveDB();                    // 2. keep merged copy on the phone
+      if (!needPut){ done = true; break; }
+      const put = await ghPut(c, DB, remote.sha);          // 3. save (only if sha still matches)
+      if (put.conflict) continue;                          //    someone else saved first → re-read, merge again
+      done = true;
+    }
+    if (!done) throw new GhError(-2, 'GitHub kept changing while saving. Try "Sync now" again.');
+    if (editSeq === seqAtStart) lsSet(LS.dirty, false);
+    lsSet(LS.lastSync, nowISO());
+    setStatus('synced');
+  }catch(e){
+    if (e.status === 0 || !navigator.onLine) setStatus('offline');
+    else setStatus('error', e.message || String(e));
+  }finally{
+    syncing = false;
+    if (gotRemote) render(false); else paintStatus();
+    if (syncAgain || (editSeq !== seqAtStart && syncStatus === 'synced')){ syncAgain = false; setTimeout(sync, 300); }
+  }
+}
+function setStatus(s, err){ syncStatus = s; syncErr = err || ''; paintStatus(); }
+function paintStatus(){
+  const p = $('#syncPill'); if (!p) return;
+  const dirty = lsGet(LS.dirty, false);
+  const label = { synced: 'Synced', saving: 'Saving…', offline: dirty ? 'Offline · saved on phone' : 'Offline', error: 'Sync error' }[syncStatus];
+  p.className = 'pill ' + syncStatus;
+  $('#syncText').textContent = label;
+}
+
+/* ---------------- PIN ---------------- */
+async function sha256hex(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function setPin(pin){
+  const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+  lsSet(LS.pin, { salt, hash: await sha256hex(salt + ':' + pin) });
+}
+async function checkPin(pin){ const p = lsGet(LS.pin); return !!p && (await sha256hex(p.salt + ':' + pin)) === p.hash; }
+
+let lockMode = 'unlock', pinBuf = '', newPin1 = '', pinFails = 0, lockUntil = 0, lockMsg = '', returnToApp = false;
+function showLock(mode){
+  lockMode = mode || 'unlock'; pinBuf = ''; lockMsg = '';
+  closeSheet(true);
+  $('#app').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#lock').classList.remove('hidden');
+  renderLock();
+}
+function renderLock(shake){
+  const titles = { unlock: 'Enter your PIN', change0: 'Enter your current PIN', new1: 'Choose a new 4-digit PIN', new2: 'Type the new PIN again' };
+  const canCancel = lockMode !== 'unlock' && returnToApp;
+  $('#lock').innerHTML = `
+    <div class="lockicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+    <div style="font-size:20px;font-weight:700">${titles[lockMode]}</div>
+    <div class="dots ${shake ? 'shake' : ''}">${[0,1,2,3].map(i => `<i class="${i < pinBuf.length ? 'f' : ''}"></i>`).join('')}</div>
+    <div class="err" style="min-height:22px">${esc(lockMsg)}</div>
+    <div class="keypad">
+      ${[1,2,3,4,5,6,7,8,9].map(n => `<button data-act="pinKey" data-k="${n}">${n}</button>`).join('')}
+      ${lockMode === 'unlock' ? `<button class="txt" data-act="forgotPin">Forgot PIN</button>` : canCancel ? `<button class="txt" data-act="cancelPinChange">Cancel</button>` : '<span></span>'}
+      <button data-act="pinKey" data-k="0">0</button>
+      <button class="txt" data-act="pinKey" data-k="del" aria-label="Delete">⌫</button>
+    </div>`;
+}
+async function onPinKey(k){
+  if (Date.now() < lockUntil){ lockMsg = `Too many tries. Wait ${Math.ceil((lockUntil - Date.now()) / 1000)}s.`; renderLock(); return; }
+  if (k === 'del'){ pinBuf = pinBuf.slice(0, -1); renderLock(); return; }
+  if (pinBuf.length >= 4) return;
+  pinBuf += k; lockMsg = ''; renderLock();
+  if (pinBuf.length < 4) return;
+  const pin = pinBuf;
+  if (lockMode === 'unlock' || lockMode === 'change0'){
+    if (await checkPin(pin)){
+      pinFails = 0;
+      if (lockMode === 'unlock') enterApp();
+      else { lockMode = 'new1'; pinBuf = ''; renderLock(); }
+    } else {
+      pinFails++; pinBuf = '';
+      if (pinFails >= 5){ lockUntil = Date.now() + 30000; pinFails = 0; lockMsg = 'Too many tries. Wait 30 seconds.'; }
+      else lockMsg = 'Wrong PIN';
+      renderLock(true);
+    }
+  } else if (lockMode === 'new1'){ newPin1 = pin; lockMode = 'new2'; pinBuf = ''; renderLock(); }
+  else if (lockMode === 'new2'){
+    if (pin === newPin1){ await setPin(pin); newPin1 = ''; enterApp(); toast('New PIN saved'); }
+    else { lockMode = 'new1'; pinBuf = ''; lockMsg = "PINs didn't match. Try again."; renderLock(true); }
+  }
+}
+function forgotPinScreen(){
+  $('#lock').innerHTML = `
+    <div style="width:100%;text-align:left">
+      <h2 style="margin:0 0 6px">Forgot PIN</h2>
+      <p class="muted" style="margin:0 0 10px">Paste your GitHub token (the same one you used at setup). If it matches the one saved on this phone, you can choose a new PIN.</p>
+      <form data-form="forgot">
+        <label class="field"><span>GitHub token</span><input class="input" id="fpToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+        <div class="err" id="fpErr"></div>
+        <button class="btn primary block" type="submit">Verify token</button>
+      </form>
+      <div class="btns"><button class="btn ghost" data-act="backToLock">Back</button></div>
+      <div class="sep"></div>
+      <p class="small">Lost the token too? You can reset this phone. Your synced data stays safe in GitHub; only changes not yet synced from this phone would be lost.</p>
+      <button class="btn outline-red block" data-act="resetPhone">Reset app on this phone</button>
+    </div>`;
+  setTimeout(() => $('#fpToken') && $('#fpToken').focus(), 50);
+}
+
+/* ---------------- app shell ---------------- */
+const S = { tab: 'home', month: curMonth(), tf: { type: 'all', cat: 'all', cur: 'all', q: '' }, gd: 'goals', catType: 'expense', openHist: null };
+let hiddenAt = 0;
+function enterApp(){
+  $('#lock').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#app').classList.remove('hidden');
+  returnToApp = false;
+  render(); paintStatus();
+}
+const TITLES = { home: 'Home', tx: 'Transactions', budgets: 'Budgets', gd: 'Goals & Debts', reports: 'Reports', settings: 'Settings' };
+let charts = [];
+function killCharts(){ charts.forEach(c => { try{ c.destroy(); }catch(e){} }); charts = []; }
+let pendingRender = false;
+function render(force = true){
+  if (!DB || $('#app').classList.contains('hidden')) return;
+  const ae = document.activeElement;
+  if (!force && ae && $('#view').contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)){ pendingRender = true; return; }
+  pendingRender = false;
+  killCharts();
+  const t = S.tab;
+  $('#title').innerHTML = t === 'settings' ? `<button class="iconbtn" data-act="tab" data-tab="home" aria-label="Back" style="margin-left:-10px">‹</button>Settings` : TITLES[t];
+  $('#gearBtn').classList.toggle('hidden', t !== 'home');
+  $('#fabwrap').classList.toggle('hidden', t === 'settings');
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  const v = { home: viewHome, tx: viewTx, budgets: viewBudgets, gd: viewGD, reports: viewReports, settings: viewSettings }[t];
+  $('#view').innerHTML = v();
+  if (t === 'tx') renderTxList();
+  if (t === 'reports') drawCharts();
+  paintStatus();
+}
+function monthBar(){
+  const m = S.month, cm = curMonth();
+  return `<div class="monthbar">
+    <button class="mbtn" data-act="month" data-d="-1" aria-label="Previous month">‹</button>
+    <div class="mlabel"><div>${monthLabel(m)}</div>${m !== cm ? `<button class="link" data-act="thisMonth">↩ This month</button>` : ''}</div>
+    <button class="mbtn" data-act="month" data-d="1" aria-label="Next month">›</button></div>`;
+}
+
+/* ---------------- HOME ---------------- */
+function budgetSummary(ym, st){
+  const ov = budgetFor(null);
+  const cb = cats('expense').map(c => ({ c, b: budgetFor(c.id) })).filter(x => x.b);
+  if (!ov && !cb.length) return null;
+  let limit, spent;
+  if (ov){ limit = ov.limit; spent = st.exp; }
+  else { limit = cb.reduce((s, x) => s + x.b.limit, 0); spent = cb.reduce((s, x) => s + (st.byCat[x.c.id] || 0), 0); }
+  const close = cb.map(x => ({ id: x.c.id, name: x.c.name, spent: st.byCat[x.c.id] || 0, limit: x.b.limit }))
+    .map(x => ({ ...x, pct: x.spent / x.limit * 100 })).sort((a, b) => b.pct - a.pct);
+  return { limit, spent, remaining: limit - spent, overall: !!ov, close };
+}
+function viewHome(){
+  const m = S.month, st = monthStats(m), cm = curMonth(), past = m < cm;
+  const bs = budgetSummary(m, st);
+  let budgetCard;
+  if (!bs){
+    budgetCard = `<section class="card"><div class="label">Money left in budget</div>
+      <p class="muted" style="margin:4px 0 10px">No budgets yet. Set monthly limits to see what's left.</p>
+      <button class="btn sm" data-act="tab" data-tab="budgets">Set budgets</button></section>`;
+  } else {
+    const state = budgetState(bs.spent, bs.limit), over = bs.remaining < 0;
+    const head = past ? (over ? 'Went over budget by' : 'Finished under budget by') : (over ? 'Over budget by' : 'Left to spend');
+    budgetCard = `<section class="card ${over ? 'over' : ''}"><div class="label">Money left in budget${bs.overall ? '' : ' (all category limits)'}</div>
+      <div class="small">${head}</div>
+      <div class="mid ${over ? 'neg' : 'pos'}">${fmt(Math.abs(bs.remaining))}</div>
+      ${bar(bs.spent / bs.limit * 100, state)}
+      <div class="small">${fmt(bs.spent)} spent of ${fmt(bs.limit)}${state === 'warn' ? ' · <span class="warnline">⚠ ' + Math.round(bs.spent / bs.limit * 100) + '% used</span>' : ''}</div>
+      ${bs.close.length ? `<div class="sep"></div><div class="small" style="font-weight:700;margin-bottom:2px">Closest to the limit</div>` +
+        bs.close.slice(0, 3).map(x => { const s = budgetState(x.spent, x.limit); return `<div style="margin-top:8px">
+          <div class="row"><span style="font-weight:600">${esc(x.name)}</span><span class="small ${s === 'ok' ? '' : 'neg'}">${fmt(x.spent)} / ${fmt(x.limit)}</span></div>${bar(x.pct, s + ' thin')}</div>`; }).join('') : ''}
+      </section>`;
+  }
+  const until = m < cm ? monthEnd(m) : null;
+  const goals = live('goals');
+  const goalsCard = `<section class="card"><div class="row"><div class="label" style="margin:0">Savings goals${until ? ' · end of ' + monthShort(m) : ''}</div><button class="link" data-act="gotoGoals">See all</button></div>
+    ${goals.length ? goals.map(g => { const b = goalBal(g.id, until), p = g.target > 0 ? b / g.target * 100 : 0; return `<div style="margin-top:10px">
+      <div class="row"><span style="font-weight:600">${esc(g.name)}</span><span class="small">${fmt(b, g.currency)} / ${fmt(g.target, g.currency)} · ${Math.floor(p)}%</span></div>${bar(p, 'thin')}</div>`; }).join('')
+      : `<p class="muted" style="margin:8px 0 0">No goals yet. <button class="link" data-act="newGoal">Add one</button></p>`}
+    </section>`;
+  return monthBar() + `
+    <section class="card"><div class="label">Spending · ${monthLabel(m)}</div>
+      <div class="big neg">${fmt(st.exp)}</div>
+      <div class="subs"><span>TWD <b>${fmt(st.expTWD, 'TWD')}</b></span><span>PHP <b>${fmt(st.expPHP, 'PHP')}</b></span></div>
+      <div class="sep"></div>
+      <div class="row small"><span>Income <b class="pos">${fmt(st.inc)}</b></span><span>Net <b class="${st.net < 0 ? 'neg' : 'pos'}">${fmtSigned(st.net)}</b></span></div>
+      <div class="ratenote">${esc(rateLine())}</div>
+    </section>` + budgetCard + goalsCard;
+}
+
+/* ---------------- TRANSACTIONS ---------------- */
+function viewTx(){
+  const f = S.tf;
+  const catOpts = type => cats(type).map(c => `<option value="${c.id}" ${f.cat === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  return monthBar() + `
+    <div class="filters">
+      <div class="seg">${[['all','All'],['expense','Expenses'],['income','Income']].map(([k, l]) => `<button data-act="tfType" data-v="${k}" class="${f.type === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <select class="input" data-filter="cat" aria-label="Category"><option value="all">All categories</option>
+        ${f.type !== 'income' ? `<optgroup label="Expense">${catOpts('expense')}</optgroup>` : ''}
+        ${f.type !== 'expense' ? `<optgroup label="Income">${catOpts('income')}</optgroup>` : ''}</select>
+      <select class="input" data-filter="cur" aria-label="Currency">${[['all','All currencies'],['TWD','TWD only'],['PHP','PHP only']].map(([k, l]) => `<option value="${k}" ${f.cur === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <input class="input search" data-filter="q" type="search" placeholder="Search notes" value="${esc(f.q)}" autocomplete="off">
+    </div>
+    <div id="txList"></div>`;
+}
+function renderTxList(){
+  const el = $('#txList'); if (!el) return;
+  const f = S.tf, q = f.q.trim().toLowerCase();
+  const list = txIn(S.month).filter(t =>
+    (f.type === 'all' || t.type === f.type) && (f.cat === 'all' || t.categoryId === f.cat) &&
+    (f.cur === 'all' || t.currency === f.cur) && (!q || (t.note || '').toLowerCase().includes(q) || catName(t.categoryId).toLowerCase().includes(q))
+  ).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  if (!list.length){ el.innerHTML = `<div class="card empty">No entries ${q || f.type !== 'all' || f.cat !== 'all' || f.cur !== 'all' ? 'match these filters' : 'for ' + monthLabel(S.month)}.</div>`; return; }
+  let exp = 0, inc = 0; list.forEach(t => t.type === 'expense' ? exp += txTWD(t) : inc += txTWD(t));
+  const groups = {}; list.forEach(t => (groups[t.date] = groups[t.date] || []).push(t));
+  el.innerHTML = `<div class="row small" style="margin:0 4px"><span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}</span><span>Out <b class="neg">${fmt(exp)}</b> · In <b class="pos">${fmt(inc)}</b></span></div>` +
+    Object.keys(groups).map(d => {
+      const g = groups[d]; const dayOut = g.filter(t => t.type === 'expense').reduce((s, t) => s + txTWD(t), 0);
+      return `<div class="dayhead"><span>${dayLabel(d)}</span><span>${dayOut ? '−' + fmt(dayOut) : ''}</span></div><div class="txgroup">` +
+        g.map(t => `<button class="txrow" data-act="editTx" data-id="${t.id}">
+          <span class="avatar ${t.type}">${esc(catName(t.categoryId).charAt(0).toUpperCase())}</span>
+          <span class="txmain"><span class="txcat">${esc(catName(t.categoryId))}</span>${t.note ? `<span class="txnote">${esc(t.note)}</span>` : ''}</span>
+          <span class="txamt ${t.type}">${t.type === 'expense' ? '−' : '+'}${fmt(t.amount, t.currency)}${t.currency === 'PHP' ? `<small>≈ ${fmt(txTWD(t))}</small>` : ''}</span>
+        </button>`).join('') + `</div>`;
+    }).join('');
+}
+
+/* ---------------- BUDGETS ---------------- */
+function viewBudgets(){
+  const m = S.month, cm = curMonth(), past = m < cm, future = m > cm, st = monthStats(m);
+  const daysLeft = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1; })();
+  const status = (spent, limit) => {
+    const diff = limit - spent, s = budgetState(spent, limit);
+    if (past) return diff < 0 ? `<span class="warnline">Over by ${fmt(-diff)}</span>` : `<span class="pos" style="font-weight:600;font-size:13px">Under by ${fmt(diff)}</span>`;
+    if (diff < 0) return `<span class="warnline">Over by ${fmt(-diff)}</span>`;
+    return (s === 'warn' ? `<span class="warnline">⚠ ${Math.round(spent / limit * 100)}% used · </span>` : '') + `<span class="small">${fmt(diff)} left</span>`;
+  };
+  const ov = budgetFor(null);
+  const ovCard = ov ? (() => { const s = budgetState(st.exp, ov.limit); return `<section class="card ${s === 'over' ? 'over' : ''}">
+      <button class="budrow" data-act="editBudget" data-cat="" style="padding:0">
+        <div class="row"><b>Overall monthly budget</b><span class="small">Edit</span></div>
+        <div class="row" style="margin-top:4px"><span class="mid ${s === 'ok' ? '' : 'neg'}">${fmt(st.exp)}</span><span class="small">of ${fmt(ov.limit)}</span></div>
+        ${bar(st.exp / ov.limit * 100, s)}${status(st.exp, ov.limit)}</button></section>`; })()
+    : `<section class="card"><div class="row"><div><b>Overall monthly budget</b><div class="small">Optional limit for all spending</div></div><button class="btn sm" data-act="editBudget" data-cat="">Set</button></div></section>`;
+  const rows = cats('expense').map(c => {
+    const b = budgetFor(c.id), spent = st.byCat[c.id] || 0;
+    if (!b) return `<button class="budrow" data-act="editBudget" data-cat="${c.id}"><div class="row"><span style="font-weight:600">${esc(c.name)}</span><span class="small">${spent ? fmt(spent) + ' spent · ' : ''}<span class="link" style="padding:0">Set limit</span></span></div></button>`;
+    const s = budgetState(spent, b.limit);
+    return `<button class="budrow" data-act="editBudget" data-cat="${c.id}">
+      <div class="row"><b>${esc(c.name)}</b><span class="small ${s === 'over' ? 'neg' : ''}">${fmt(spent)} / ${fmt(b.limit)}</span></div>
+      ${bar(spent / b.limit * 100, s)}<div>${status(spent, b.limit)}</div></button>`;
+  }).join('');
+  return monthBar() +
+    `<p class="small" style="margin:-4px 4px 12px">${past ? '📋 Final results for ' + monthLabel(m) + ' (compared with your current limits).' : future ? 'This month hasn\'t started yet.' : daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left in ' + monthLabel(m) + '. Limits are in TWD.'}</p>` +
+    ovCard + `<section class="card"><h2>By category</h2>${rows}</section>`;
+}
+
+/* ---------------- GOALS & DEBTS ---------------- */
+function viewGD(){
+  return `<div class="seg" style="margin-bottom:14px">
+    <button data-act="gdSeg" data-v="goals" class="${S.gd === 'goals' ? 'on' : ''}">Savings goals</button>
+    <button data-act="gdSeg" data-v="debts" class="${S.gd === 'debts' ? 'on' : ''}">Debts</button></div>` +
+    (S.gd === 'goals' ? viewGoals() : viewDebts());
+}
+function monthEndRows(firstDate, fn, cur){
+  if (!firstDate) return '';
+  const rows = []; let ym = curMonth(); const start = firstDate.slice(0, 7);
+  while (ym >= start && rows.length < 36){ rows.push(`<tr><td>${monthShort(ym)}${ym === curMonth() ? ' (so far)' : ''}</td><td class="r">${fmt(fn(monthEnd(ym)), cur)}</td></tr>`); ym = addMonths(ym, -1); }
+  return `<div class="small" style="font-weight:700;margin-top:14px">Balance at the end of each month</div><table class="table"><tbody>${rows.join('')}</tbody></table>`;
+}
+function viewGoals(){
+  const goals = live('goals');
+  const cards = goals.map(g => {
+    const b = goalBal(g.id), p = g.target > 0 ? b / g.target * 100 : 0, rem = g.target - b;
+    let dateLine = '';
+    if (g.targetDate && rem > 0){
+      const months = monthDiff(curMonth(), g.targetDate.slice(0, 7));
+      dateLine = months > 0 ? `Target ${dateLabel(g.targetDate)} · about ${fmt(rem / months, g.currency)}/month` : `<span class="warnline">Target date ${dateLabel(g.targetDate)} has arrived</span>`;
+    } else if (g.targetDate) dateLine = `Target ${dateLabel(g.targetDate)}`;
+    const open = S.openHist === g.id;
+    let hist = '';
+    if (open){
+      let run = 0; const txs = goalTxs(g.id);
+      hist = `<div class="sep"></div><div class="small" style="font-weight:700">Contribution history</div>` + (txs.length ? `<table class="table"><thead><tr><th>Date</th><th class="r">Amount</th><th class="r">Total</th><th></th></tr></thead><tbody>${
+        txs.map(x => { run += x.amount; return `<tr><td>${dateLabel(x.date)}${x.note ? `<div class="small">${esc(x.note)}</div>` : ''}</td><td class="r ${x.amount < 0 ? 'neg' : 'pos'}">${fmtSigned(x.amount, g.currency)}</td><td class="r">${fmt(run, g.currency)}</td><td class="r"><button class="xbtn" data-act="delGoalTx" data-id="${x.id}" aria-label="Delete">✕</button></td></tr>`; }).reverse().join('')
+      }</tbody></table>` + monthEndRows(txs[0].date, until => goalBal(g.id, until), g.currency) : `<p class="small">No contributions yet.</p>`);
+    }
+    return `<section class="card gcard">
+      <div class="row"><h2 style="margin:0">${esc(g.name)}</h2>${p >= 100 ? '<span class="badge">Reached 🎉</span>' : `<span class="small">${Math.floor(p)}%</span>`}</div>
+      <div class="row" style="margin-top:6px"><span class="mid pos">${fmt(b, g.currency)}</span><span class="small">of ${fmt(g.target, g.currency)}</span></div>
+      ${bar(p)}
+      <div class="small">${rem > 0 ? fmt(rem, g.currency) + ' to go' : 'Target reached'}${g.currency === 'PHP' ? ' · ≈ ' + fmt(toTWD(b, 'PHP')) + ' saved' : ''}</div>
+      ${dateLine ? `<div class="small" style="margin-top:2px">${dateLine}</div>` : ''}
+      <div class="actions">
+        <button class="btn sm primary" data-act="goalTx" data-id="${g.id}" data-dir="1">+ Add</button>
+        <button class="btn sm" data-act="goalTx" data-id="${g.id}" data-dir="-1">− Withdraw</button>
+        <button class="btn sm" data-act="toggleHist" data-id="${g.id}">${open ? 'Hide' : 'History'}</button>
+        <button class="btn sm ghost" data-act="editGoal" data-id="${g.id}">Edit</button>
+      </div>${hist}</section>`;
+  }).join('');
+  return (cards || `<div class="card empty">No savings goals yet.</div>`) +
+    `<button class="btn block" data-act="newGoal">+ New savings goal</button>`;
+}
+function viewDebts(){
+  const { active, done, strategy } = orderedDebts();
+  const total = active.reduce((s, d) => s + toTWD(d.bal, d.currency), 0);
+  const byCur = { TWD: 0, PHP: 0 }; active.forEach(d => byCur[d.currency] += d.bal);
+  const sim = simulateAll(active);
+  const simLine = !active.length ? '' : sim.months === Infinity
+    ? `<div class="warnline" style="margin-top:8px">⚠ Your planned payments don't cover the interest, so these debts won't be paid off. Raise the monthly payments.</div>`
+    : `<div style="margin-top:8px">Debt-free by <b>${monthShort(addMonths(curMonth(), sim.months))}</b> <span class="small">· ${sim.months} month${sim.months === 1 ? '' : 's'} using ${strategy === 'snowball' ? 'Snowball' : 'Avalanche'}</span></div>`;
+  const summary = `<section class="card">
+    <div class="seg" style="margin-bottom:14px">
+      <button data-act="strategy" data-v="snowball" class="${strategy === 'snowball' ? 'on' : ''}">Snowball</button>
+      <button data-act="strategy" data-v="avalanche" class="${strategy === 'avalanche' ? 'on' : ''}">Avalanche</button></div>
+    <div class="small" style="margin-bottom:10px">${strategy === 'snowball' ? 'Smallest balance first — quick wins.' : 'Highest interest rate first — saves the most interest.'}</div>
+    <div class="label">Total debt</div><div class="big neg">${fmt(total)}</div>
+    ${byCur.PHP > 0 && byCur.TWD > 0 ? `<div class="subs"><span>TWD <b>${fmt(byCur.TWD)}</b></span><span>PHP <b>${fmt(byCur.PHP, 'PHP')}</b></span></div>` : byCur.PHP > 0 ? `<div class="subs"><span>PHP <b>${fmt(byCur.PHP, 'PHP')}</b></span></div>` : ''}
+    ${simLine}<div class="small" style="margin-top:4px">Assumes each debt gets its planned payment, and freed-up money rolls to the next debt.</div></section>`;
+  const card = (d, i) => {
+    const n = payoffMonths(d.bal, d.apr, d.payment), r = d.apr / 100 / 12;
+    const payoff = d.bal <= 0.005 ? '<span class="badge soft">Paid off 🎉</span>' : n === Infinity
+      ? `<div class="warnline">⚠ ${d.payment > 0 ? fmt(d.payment, d.currency) + '/month doesn\'t cover the monthly interest of about ' + fmt(d.bal * r, d.currency) : 'No monthly payment set'}. This debt won't go down — increase the payment.</div>`
+      : `<div class="small">On its own: paid off by <b style="color:var(--text)">${monthShort(addMonths(curMonth(), n))}</b> (${n} month${n === 1 ? '' : 's'})</div>`;
+    const open = S.openHist === d.id;
+    let hist = '';
+    if (open){
+      const { rows } = replayDebt(d.id);
+      hist = `<div class="sep"></div><div class="small" style="font-weight:700">Payment history</div><table class="table"><thead><tr><th>Date</th><th class="r">Amount</th><th class="r">Remaining</th><th></th></tr></thead><tbody>${
+        rows.map(({ e, bal }) => `<tr><td>${dateLabel(e.date)}<div class="small">${e.kind === 'open' ? 'Starting balance' : e.kind === 'adjust' ? 'Balance updated' : esc(e.note || 'Payment')}</div></td>
+          <td class="r">${e.kind === 'payment' ? '−' + fmt(e.amount, d.currency) : ''}</td><td class="r neg">${fmt(bal, d.currency)}</td>
+          <td class="r">${e.kind === 'payment' ? `<button class="xbtn" data-act="delDebtTx" data-id="${e.id}" aria-label="Delete">✕</button>` : ''}</td></tr>`).reverse().join('')
+      }</tbody></table>` + monthEndRows(rows.length ? rows[0].e.date : null, until => debtBal(d.id, until), d.currency);
+    }
+    return `<section class="card gcard" ${i === 0 ? 'style="box-shadow:inset 0 0 0 2px var(--green)"' : ''}>
+      ${i === 0 ? '<div style="margin-bottom:8px"><span class="badge">★ Pay this one first</span></div>' : ''}
+      <div class="row"><h2 style="margin:0">${esc(d.name)}</h2><span class="small">${d.apr}% APR</span></div>
+      <div class="row" style="margin-top:6px"><span class="mid neg">${fmt(d.bal, d.currency)}</span><span class="small">${d.payment > 0 ? fmt(d.payment, d.currency) + '/mo' : ''}</span></div>
+      ${d.currency === 'PHP' && d.bal > 0 ? `<div class="small">≈ ${fmt(toTWD(d.bal, 'PHP'))}</div>` : ''}
+      ${payoff}
+      <div class="actions">
+        ${d.bal > 0.005 ? `<button class="btn sm primary" data-act="payDebt" data-id="${d.id}">Log payment</button>` : ''}
+        <button class="btn sm" data-act="toggleHist" data-id="${d.id}">${open ? 'Hide' : 'History'}</button>
+        <button class="btn sm ghost" data-act="editDebt" data-id="${d.id}">Edit</button>
+      </div>${hist}</section>`;
+  };
+  return summary + (active.length ? active.map(card).join('') : `<div class="card empty">No open debts. 🎉</div>`) +
+    (done.length ? `<div class="label" style="margin:18px 4px 8px">Paid off</div>` + done.map(d => card(d, -1)).join('') : '') +
+    `<button class="btn block" data-act="newDebt">+ Add a debt</button>`;
+}
+
+/* ---------------- REPORTS ---------------- */
+function viewReports(){
+  const m = S.month, st = monthStats(m), prev = monthStats(addMonths(m, -1));
+  const top = Object.entries(st.byCat).sort((a, b) => b[1] - a[1]);
+  const chg = (cur, pre, goodWhenDown) => {
+    if (!pre) return '<span class="small">no data last month</span>';
+    const d = cur - pre, pct = Math.round(d / Math.abs(pre) * 100);
+    const good = goodWhenDown ? d <= 0 : d >= 0;
+    return `<span class="small ${good ? 'pos' : 'neg'}" style="font-weight:700">${d >= 0 ? '▲' : '▼'} ${fmt(Math.abs(d))} (${pct >= 0 ? '+' : ''}${pct}%)</span>`;
+  };
+  return monthBar() + `
+  <section class="card"><h2>${monthLabel(m)} summary</h2>
+    <div class="stat3">
+      <div><div class="small">Income</div><div class="v pos">${fmt(st.inc)}</div></div>
+      <div><div class="small">Expenses</div><div class="v neg">${fmt(st.exp)}</div></div>
+      <div><div class="small">Net saved</div><div class="v ${st.net < 0 ? 'neg' : 'pos'}">${fmtSigned(st.net)}</div></div>
+    </div>
+    <div class="sep"></div>
+    <div class="small" style="font-weight:700;margin-bottom:4px">Compared with ${monthLabel(addMonths(m, -1))}</div>
+    <div class="row"><span>Expenses</span>${chg(st.exp, prev.exp, true)}</div>
+    <div class="row" style="margin-top:4px"><span>Income</span>${chg(st.inc, prev.inc, false)}</div>
+    <div class="row" style="margin-top:4px"><span>Net saved</span>${prev.count ? `<span class="small ${st.net - prev.net >= 0 ? 'pos' : 'neg'}" style="font-weight:700">${fmtSigned(st.net - prev.net)}</span>` : '<span class="small">no data last month</span>'}</div>
+    <div class="sep"></div>
+    <div class="small" style="font-weight:700;margin-bottom:4px">Top spending categories</div>
+    ${top.length ? top.slice(0, 3).map(([id, v], i) => `<div class="row" style="margin-top:4px"><span>${i + 1}. ${esc(catName(id))}</span><span><b>${fmt(v)}</b> <span class="small">${Math.round(v / st.exp * 100)}%</span></span></div>`).join('') : '<div class="small">No spending this month.</div>'}
+  </section>
+  <section class="card"><h2>Spending by category</h2>
+    ${top.length ? `<div class="chartbox donut"><canvas id="chDonut" aria-label="Spending by category"></canvas></div><div class="legend" id="donutLegend" style="margin-top:10px"></div>` : '<div class="empty">No spending in this month.</div>'}
+  </section>
+  <section class="card"><h2>Income vs. expenses</h2><div class="small">12 months ending ${monthShort(m)}</div><div class="chartbox"><canvas id="chBars"></canvas></div></section>
+  <section class="card"><h2>Total debt over time</h2>${live('debtTx').length ? `<div class="small">Month-end balances in TWD (today's rate)</div><div class="chartbox"><canvas id="chDebt"></canvas></div>` : '<div class="empty">No debts tracked yet.</div>'}</section>
+  <div id="chartNote" class="small hidden" style="text-align:center">Charts need an internet connection the first time the app loads.</div>`;
+}
+const PALETTE = ['#2E7D4F','#5FA77B','#1F5A38','#8FC9A4','#6E7177','#3F8F60','#A3A6AC','#4E5156','#B9DEC6','#255F3F','#C4C6CA','#7BB592','#8A8D93','#174A2E','#D6EBDD'];
+function drawCharts(){
+  if (!window.Chart){ $('#chartNote') && $('#chartNote').classList.remove('hidden'); return; }
+  const css = getComputedStyle(document.documentElement);
+  const v = n => css.getPropertyValue(n).trim();
+  Chart.defaults.color = v('--muted'); Chart.defaults.borderColor = v('--line');
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  const red = '#B3203A', green = '#2E7D4F', gray = v('--gray-chart');
+  const kfmt = n => 'NT$' + (Math.abs(n) >= 1000 ? nf0.format(Math.round(n / 1000)) + 'k' : nf0.format(n));
+  const m = S.month, st = monthStats(m);
+  // donut
+  const dEl = $('#chDonut');
+  if (dEl){
+    const top = Object.entries(st.byCat).sort((a, b) => b[1] - a[1]);
+    const colors = top.map(([id], i) => { const b = budgetFor(id); return b && st.byCat[id] > b.limit ? red : PALETTE[i % PALETTE.length]; });
+    charts.push(new Chart(dEl, { type: 'doughnut',
+      data: { labels: top.map(([id]) => catName(id)), datasets: [{ data: top.map(x => Math.round(x[1])), backgroundColor: colors, borderColor: v('--card'), borderWidth: 2 }] },
+      options: { maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + fmt(c.raw) } } } } }));
+    $('#donutLegend').innerHTML = top.map(([id, val], i) => { const b = budgetFor(id), over = b && val > b.limit;
+      return `<div class="row"><span><i class="sw" style="background:${colors[i]}"></i>${esc(catName(id))}${over ? ' <span class="badge red">over budget</span>' : ''}</span><span><b>${fmt(val)}</b> <span class="small">${Math.round(val / st.exp * 100)}%</span></span></div>`; }).join('');
+  }
+  // bars
+  const months = []; for (let i = 11; i >= 0; i--) months.push(addMonths(m, -i));
+  const ms = months.map(monthStats);
+  charts.push(new Chart($('#chBars'), { type: 'bar',
+    data: { labels: months.map(monthTiny), datasets: [
+      { label: 'Income', data: ms.map(s => Math.round(s.inc)), backgroundColor: green, borderRadius: 4 },
+      { label: 'Expenses', data: ms.map(s => Math.round(s.exp)), backgroundColor: gray, borderRadius: 4 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } }, tooltip: { callbacks: { title: c => monthLabel(months[c[0].dataIndex]), label: c => ' ' + c.dataset.label + ': ' + fmt(c.raw) } } },
+      scales: { y: { beginAtZero: true, ticks: { callback: kfmt } }, x: { grid: { display: false } } } } }));
+  // debt line
+  const lEl = $('#chDebt');
+  if (lEl){
+    const debts = live('debts');
+    const first = live('debtTx').map(e => e.date).sort()[0].slice(0, 7);
+    let start = first > addMonths(m, -23) ? first : addMonths(m, -23); if (start > m) start = m;
+    const lm = []; for (let ym = start; ym <= m; ym = addMonths(ym, 1)) lm.push(ym);
+    const vals = lm.map(ym => Math.round(debts.reduce((s, d) => s + toTWD(debtBal(d.id, monthEnd(ym)), d.currency), 0)));
+    charts.push(new Chart(lEl, { type: 'line',
+      data: { labels: lm.map(monthShort), datasets: [{ label: 'Total debt', data: vals, borderColor: red, backgroundColor: 'rgba(179,32,58,.12)', fill: true, tension: .25, pointRadius: 3 }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + fmt(c.raw) } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: kfmt } }, x: { grid: { display: false } } } } }));
+  }
+}
+window.onChartReady = () => { if (S.tab === 'reports') render(); };
+
+/* ---------------- SETTINGS ---------------- */
+function viewSettings(){
+  const c = cfg() || {}, r = rateInfo(), last = lsGet(LS.lastSync);
+  const list = cats(S.catType);
+  return `
+  <section class="card"><h2>Sync</h2>
+    <div class="row"><span>Status</span><span class="pill ${syncStatus}" style="box-shadow:none"><span class="dot"></span>${esc($('#syncText') ? $('#syncText').textContent : '')}</span></div>
+    ${syncErr ? `<div class="err">${esc(syncErr)}</div>` : ''}
+    <div class="small" style="margin-top:6px">Last synced: ${last ? new Date(last).toLocaleString() : 'never'}<br>Repo: ${esc(c.owner)}/${esc(c.repo)} · file: ${esc(c.path)}</div>
+    <div class="btns"><button class="btn primary" data-act="syncNow">Sync now</button><button class="btn" data-act="editConn">GitHub connection</button></div>
+  </section>
+  <section class="card"><h2>Exchange rate (PHP → TWD)</h2>
+    <div>${esc(rateLine())}</div>
+    ${r && !r.manual ? `<div class="small">Source: ${esc(r.source || '')}</div>` : ''}
+    <form data-form="rate" class="row" style="margin-top:10px;gap:8px">
+      <input class="input" id="manualRate" inputmode="decimal" placeholder="Manual rate, e.g. 0.5146" value="${r && r.manual ? r.rate : ''}" style="flex:1">
+      <button class="btn" type="submit">Use</button></form>
+    <div class="hint">Enter how many NT$ one ₱ is worth. A manual rate stays until you switch back.</div>
+    <div class="btns"><button class="btn" data-act="autoRate">${r && r.manual ? 'Switch back to automatic' : 'Refresh rate now'}</button></div>
+  </section>
+  <section class="card"><h2>Categories</h2>
+    <div class="seg" style="margin-bottom:10px">
+      <button data-act="catType" data-v="expense" class="${S.catType === 'expense' ? 'on' : ''}">Expense</button>
+      <button data-act="catType" data-v="income" class="${S.catType === 'income' ? 'on' : ''}">Income</button></div>
+    ${list.map((c, i) => `<div class="setrow">
+      <button class="name" data-act="renameCat" data-id="${c.id}">${esc(c.name)}</button>
+      <button class="xbtn" data-act="moveCat" data-id="${c.id}" data-d="-1" ${i === 0 ? 'disabled style="opacity:.3"' : ''} aria-label="Move up">↑</button>
+      <button class="xbtn" data-act="moveCat" data-id="${c.id}" data-d="1" ${i === list.length - 1 ? 'disabled style="opacity:.3"' : ''} aria-label="Move down">↓</button>
+      ${c.id === DEBT_CAT ? '<span class="xbtn"></span>' : `<button class="xbtn" data-act="delCat" data-id="${c.id}" aria-label="Delete">✕</button>`}</div>`).join('')}
+    <form data-form="addCat" class="row" style="margin-top:10px;gap:8px">
+      <input class="input" id="newCat" placeholder="New ${S.catType} category" style="flex:1" maxlength="40">
+      <button class="btn" type="submit">Add</button></form>
+    <div class="hint">Tap a name to rename it.</div>
+  </section>
+  <section class="card"><h2>Security</h2>
+    <div class="btns" style="margin-top:0"><button class="btn" data-act="changePin">Change PIN</button><button class="btn" data-act="lockNow">Lock now</button></div>
+    <div class="hint">The app locks when opened, and after 5+ minutes in the background.</div>
+  </section>
+  <section class="card"><h2>Export</h2>
+    <div class="btns" style="margin-top:0"><button class="btn" data-act="exportCsv">Download CSV</button><button class="btn" data-act="exportJson">JSON backup</button></div>
+    <div class="hint">CSV includes all transactions (date, type, category, amount, currency, amount in TWD, note).</div>
+  </section>
+  <section class="card"><h2>This phone</h2>
+    <div class="hint" style="margin-top:0">Removes the app's data, token and PIN from this phone only. Everything already synced stays in GitHub.</div>
+    <div class="btns"><button class="btn outline-red block" data-act="resetPhone">Remove from this phone</button></div>
+  </section>
+  <p class="small" style="text-align:center">Finance Tracker v${APP_VERSION}</p>`;
+}
+
+/* ---------------- SETUP ---------------- */
+let setupMode = 'new';
+function showSetup(mode){
+  setupMode = mode;
+  const c = cfg() || { path: 'data.json' };
+  $('#app').classList.add('hidden'); $('#lock').classList.add('hidden'); $('#setup').classList.remove('hidden');
+  $('#setup').innerHTML = `
+    ${mode === 'new' ? `<div class="lockicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+      <h1>Welcome</h1><p>Connect the private GitHub repo where your data will be saved. These details stay on this phone only.</p>`
+      : `<h1>GitHub connection</h1><p>Change where your data is saved. Your data on this phone will be merged into the new file.</p>`}
+    <form data-form="setup">
+      <label class="field"><span>GitHub username</span><input class="input" id="suOwner" value="${esc(c.owner || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+      <label class="field"><span>Private repo name</span><input class="input" id="suRepo" value="${esc(c.repo || '')}" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="finance-data" required></label>
+      <label class="field"><span>File path</span><input class="input" id="suPath" value="${esc(c.path || 'data.json')}" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+      <label class="field"><span>Fine-grained access token</span><input class="input" id="suToken" type="password" value="${esc(c.token || '')}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" required></label>
+      ${mode === 'new' ? `
+      <label class="field"><span>Choose a 4-digit PIN</span><input class="input" id="suPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" required></label>
+      <label class="field"><span>Type the PIN again</span><input class="input" id="suPin2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" required></label>` : ''}
+      <div class="err" id="suErr"></div>
+      <button class="btn primary block" type="submit" id="suBtn">${mode === 'new' ? 'Connect & start' : 'Save connection'}</button>
+      <button class="btn block hidden" type="button" id="suOffline" data-act="setupOffline" style="margin-top:8px">Continue offline (test later)</button>
+      ${mode === 'edit' ? `<button class="btn ghost block" type="button" data-act="cancelSetup" style="margin-top:8px">Cancel</button>` : ''}
+    </form>`;
+}
+async function testConnection(c){
+  let res;
+  try{ res = await fetch(ghBase(c), { headers: ghHeaders(c), cache: 'no-store' }); }
+  catch(e){ return { ok: false, network: true, msg: 'Could not reach GitHub. Check your internet connection.' }; }
+  if (!res.ok) return { ok: false, msg: ghMessage(res.status, 'read') };
+  const repo = await res.json();
+  if (repo.private === false) return { ok: false, msg: 'This repo is PUBLIC, so anyone could read your data. Make it private in GitHub (Settings → Danger Zone → Change visibility), then try again.' };
+  try{ const remote = await ghGet(c); return { ok: true, remote }; }
+  catch(e){ return { ok: false, network: e.status === 0, msg: e.message }; }
+}
+async function submitSetup(offline){
+  const val = id => ($(id) ? $(id).value.trim() : '');
+  const c = { owner: val('#suOwner'), repo: val('#suRepo'), path: val('#suPath').replace(/^\/+/, ''), token: val('#suToken') };
+  const err = m => { $('#suErr').textContent = m; };
+  if (!c.owner || !c.repo || !c.path || !c.token) return err('Please fill in all fields.');
+  if (c.repo.includes('/')) return err('Repo name only — no slashes (e.g. finance-data).');
+  let pin;
+  if (setupMode === 'new'){
+    pin = val('#suPin');
+    if (!/^\d{4}$/.test(pin)) return err('PIN must be exactly 4 digits.');
+    if (pin !== val('#suPin2')) return err("PINs don't match.");
+  }
+  let test = null;
+  if (!offline){
+    $('#suBtn').disabled = true; $('#suBtn').textContent = 'Checking…'; err('');
+    test = await testConnection(c);
+    $('#suBtn').disabled = false; $('#suBtn').textContent = setupMode === 'new' ? 'Connect & start' : 'Save connection';
+    if (!test.ok){ err(test.msg); $('#suOffline').classList.toggle('hidden', !test.network); return; }
+  }
+  lsSet(LS.cfg, c);
+  if (setupMode === 'new') await setPin(pin);
+  if (test && test.remote && test.remote.data){ DB = mergeData(test.remote.data, DB).data; DB = normalize(DB); }
+  saveDB();
+  lsSet(LS.dirty, true); editSeq++;
+  enterApp();
+  toast(setupMode === 'new' ? (test && test.remote && test.remote.data ? 'Connected — your data was loaded' : 'Connected!') : 'Connection saved');
+  sync(); refreshRate();
+}
+function resetPhone(){
+  confirmSheet('Remove the app data from this phone?', 'Changes not yet synced to GitHub will be lost. Data already in GitHub is not touched.', 'Remove').then(ok => {
+    if (!ok) return;
+    Object.values(LS).forEach(lsDel);
+    loadDB(); S.tab = 'home';
+    showSetup('new');
+  });
+}
+
+/* ---------------- sheets ---------------- */
+let sheetOnClose = null;
+function openSheet(html, onClose){
+  $('#sheet').innerHTML = html; $('#sheetWrap').classList.remove('hidden');
+  sheetOnClose = onClose || null; $('#sheet').scrollTop = 0;
+}
+function closeSheet(silent){
+  if ($('#sheetWrap').classList.contains('hidden')) return;
+  $('#sheetWrap').classList.add('hidden'); $('#sheet').innerHTML = '';
+  const f = sheetOnClose; sheetOnClose = null; if (f && !silent) f();
+}
+let confirmResolve = null;
+function confirmSheet(title, body, okLabel = 'Delete', danger = true){
+  return new Promise(res => {
+    openSheet(`<h3>${esc(title)}</h3>${body ? `<p class="muted" style="margin-top:-4px">${esc(body)}</p>` : ''}
+      <div class="btns"><button class="btn" data-act="cfNo">Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-act="cfYes">${esc(okLabel)}</button></div>`,
+      () => { const r = confirmResolve; confirmResolve = null; r && r(false); });
+    confirmResolve = res;
+  });
+}
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* --- add / edit transaction --- */
+let txDraft = null;
+function openTxSheet(type, id){
+  const t = id ? live('transactions').find(x => x.id === id) : null;
+  txDraft = t ? { ...t } : { type, currency: lsGet(LS.lastCur, 'TWD'), categoryId: null, date: todayStr(), note: '', amount: '' };
+  renderTxSheet(true);
+}
+function renderTxSheet(focus){
+  const d = txDraft, editing = !!d.id, linked = !!d.debtTxId;
+  const amtVal = $('#txAmount') ? $('#txAmount').value : (d.amount === '' ? '' : String(d.amount));
+  const noteVal = $('#txNote') ? $('#txNote').value : d.note;
+  const dateVal = $('#txDate') ? $('#txDate').value : d.date;
+  const list = cats(d.type);
+  const extra = d.categoryId && !list.find(c => c.id === d.categoryId) ? [catById(d.categoryId)].filter(Boolean) : [];
+  openSheet(`<h3>${editing ? 'Edit entry' : d.type === 'income' ? 'Add income' : 'Add expense'}</h3>
+    <form data-form="tx">
+      ${editing || linked ? '' : `<div class="seg exp"><button type="button" data-act="txType" data-v="expense" class="e ${d.type === 'expense' ? 'on' : ''}">Expense</button><button type="button" data-act="txType" data-v="income" class="i ${d.type === 'income' ? 'on' : ''}">Income</button></div>`}
+      <div class="amountbox">
+        <input class="input" id="txAmount" inputmode="decimal" placeholder="0" value="${esc(amtVal)}" autocomplete="off" aria-label="Amount">
+        <div class="seg">${['TWD','PHP'].map(c => `<button type="button" data-act="txCur" data-v="${c}" class="${d.currency === c ? 'on' : ''}" ${linked ? 'disabled' : ''}>${c === 'TWD' ? 'NT$' : '₱'}</button>`).join('')}</div>
+      </div>
+      ${linked ? `<p class="small">This is a debt payment. Changing the amount or date here also updates the debt.</p>` : `
+      <div class="field"><span style="display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px">Category</span>
+        <div class="chips">${list.concat(extra).filter(c => c.id !== DEBT_CAT || d.categoryId === DEBT_CAT).map(c => `<button type="button" class="chip ${d.type === 'expense' ? 'e' : ''} ${d.categoryId === c.id ? 'on' : ''}" data-act="txCat" data-v="${c.id}">${esc(c.name)}</button>`).join('')}</div></div>`}
+      <label class="field"><span>Date</span><input class="input" type="date" id="txDate" value="${esc(dateVal)}" required></label>
+      <label class="field"><span>Note (optional)</span><input class="input" id="txNote" value="${esc(noteVal)}" maxlength="200" autocomplete="off"></label>
+      <div class="err" id="txErr"></div>
+      <button class="btn primary block" type="submit">${editing ? 'Save changes' : 'Save'}</button>
+      ${editing ? `<button class="btn outline-red block" type="button" data-act="delTx" style="margin-top:8px">Delete entry</button>` : ''}
+    </form>`);
+  if (focus && !editing){ const a = $('#txAmount'); a.focus(); }
+}
+function saveTx(){
+  const d = txDraft, amount = parseAmt($('#txAmount').value), date = $('#txDate').value, note = $('#txNote').value.trim();
+  const err = m => { $('#txErr').textContent = m; };
+  if (!(amount > 0)) return err('Enter an amount greater than 0.');
+  if (!d.categoryId) return err('Pick a category.');
+  if (!date) return err('Pick a date.');
+  const old = d.id ? DB.transactions.find(x => x.id === d.id) : null;
+  let rate = null;
+  if (d.currency === 'PHP') rate = old && old.currency === 'PHP' && old.rate ? old.rate : curRate();
+  const rec = { id: d.id || uid(), type: d.type, amount, currency: d.currency, categoryId: d.categoryId, date, note, rate };
+  if (d.debtTxId) rec.debtTxId = d.debtTxId;
+  upsert('transactions', rec);
+  if (d.debtTxId) upsert('debtTx', { id: d.debtTxId, amount, date });
+  if (!d.debtTxId) lsSet(LS.lastCur, d.currency);
+  closeSheet(true);
+  commit(d.id ? 'Saved' : (d.type === 'income' ? 'Income added' : 'Expense added'));
+}
+
+/* --- budgets --- */
+function openBudgetSheet(catId){
+  const b = budgetFor(catId || null);
+  openSheet(`<h3>${catId ? esc(catName(catId)) + ' budget' : 'Overall monthly budget'}</h3>
+    <form data-form="budget" data-cat="${catId || ''}">
+      <label class="field"><span>Monthly limit (NT$)</span><input class="input" id="budAmt" inputmode="decimal" value="${b ? b.limit : ''}" placeholder="e.g. 8000" autocomplete="off"></label>
+      <div class="err" id="budErr"></div>
+      <button class="btn primary block" type="submit">Save limit</button>
+      ${b ? `<button class="btn outline-red block" type="button" data-act="delBudget" data-cat="${catId || ''}" style="margin-top:8px">Remove limit</button>` : ''}
+    </form>`);
+  $('#budAmt').focus();
+}
+
+/* --- goals --- */
+function openGoalSheet(id){
+  const g = id ? live('goals').find(x => x.id === id) : { currency: lsGet(LS.lastCur, 'TWD') };
+  openSheet(`<h3>${id ? 'Edit goal' : 'New savings goal'}</h3>
+    <form data-form="goal" data-id="${id || ''}">
+      <label class="field"><span>Name</span><input class="input" id="gName" value="${esc(g.name || '')}" maxlength="60" placeholder="e.g. Emergency fund"></label>
+      <label class="field"><span>Target amount</span><input class="input" id="gTarget" inputmode="decimal" value="${g.target || ''}"></label>
+      <label class="field"><span>Currency</span><select class="input" id="gCur"><option value="TWD" ${g.currency === 'TWD' ? 'selected' : ''}>TWD (NT$)</option><option value="PHP" ${g.currency === 'PHP' ? 'selected' : ''}>PHP (₱)</option></select></label>
+      <label class="field"><span>Target date (optional)</span><input class="input" type="date" id="gDate" value="${esc(g.targetDate || '')}"></label>
+      <div class="err" id="gErr"></div>
+      <button class="btn primary block" type="submit">Save goal</button>
+      ${id ? `<button class="btn outline-red block" type="button" data-act="delGoal" data-id="${id}" style="margin-top:8px">Delete goal</button>` : ''}
+    </form>`);
+  if (!id) $('#gName').focus();
+}
+function openGoalTxSheet(id, dir){
+  const g = live('goals').find(x => x.id === id);
+  openSheet(`<h3>${dir > 0 ? 'Add to' : 'Withdraw from'} ${esc(g.name)}</h3>
+    <p class="small" style="margin-top:-6px">Current balance: ${fmt(goalBal(id), g.currency)}</p>
+    <form data-form="goalTx" data-id="${id}" data-dir="${dir}">
+      <label class="field"><span>Amount (${g.currency === 'PHP' ? '₱' : 'NT$'})</span><input class="input" id="gtAmt" inputmode="decimal" autocomplete="off"></label>
+      <label class="field"><span>Date</span><input class="input" type="date" id="gtDate" value="${todayStr()}"></label>
+      <label class="field"><span>Note (optional)</span><input class="input" id="gtNote" maxlength="120"></label>
+      <div class="err" id="gtErr"></div>
+      <button class="btn ${dir > 0 ? 'primary' : ''} block" type="submit">${dir > 0 ? 'Add contribution' : 'Withdraw'}</button>
+    </form>`);
+  $('#gtAmt').focus();
+}
+
+/* --- debts --- */
+function openDebtSheet(id){
+  const d = id ? live('debts').find(x => x.id === id) : { currency: lsGet(LS.lastCur, 'TWD') };
+  const bal = id ? debtBal(id) : '';
+  openSheet(`<h3>${id ? 'Edit debt' : 'Add a debt'}</h3>
+    <form data-form="debt" data-id="${id || ''}">
+      <label class="field"><span>Name</span><input class="input" id="dName" value="${esc(d.name || '')}" maxlength="60" placeholder="e.g. Credit card"></label>
+      <label class="field"><span>Currency</span><select class="input" id="dCur" ${id ? 'disabled' : ''}><option value="TWD" ${d.currency === 'TWD' ? 'selected' : ''}>TWD (NT$)</option><option value="PHP" ${d.currency === 'PHP' ? 'selected' : ''}>PHP (₱)</option></select></label>
+      <label class="field"><span>Current balance</span><input class="input" id="dBal" inputmode="decimal" value="${bal}"></label>
+      ${id ? '<div class="hint" style="margin-top:-6px">Changing this records a "balance updated" entry in the history (e.g. after interest was added).</div>' : ''}
+      <label class="field"><span>Interest rate (APR %)</span><input class="input" id="dApr" inputmode="decimal" value="${d.apr ?? ''}" placeholder="e.g. 15"></label>
+      <label class="field"><span>Planned monthly payment</span><input class="input" id="dPay" inputmode="decimal" value="${d.payment || ''}"></label>
+      <div class="err" id="dErr"></div>
+      <button class="btn primary block" type="submit">Save debt</button>
+      ${id ? `<button class="btn outline-red block" type="button" data-act="delDebt" data-id="${id}" style="margin-top:8px">Delete debt</button>` : ''}
+    </form>`);
+  if (!id) $('#dName').focus();
+}
+function openPaySheet(id){
+  const d = live('debts').find(x => x.id === id);
+  openSheet(`<h3>Payment: ${esc(d.name)}</h3>
+    <p class="small" style="margin-top:-6px">Balance: ${fmt(debtBal(id), d.currency)} · Also saved as a "Debt Payment" expense.</p>
+    <form data-form="pay" data-id="${id}">
+      <label class="field"><span>Amount (${d.currency === 'PHP' ? '₱' : 'NT$'})</span><input class="input" id="pAmt" inputmode="decimal" value="${d.payment || ''}" autocomplete="off"></label>
+      <label class="field"><span>Date</span><input class="input" type="date" id="pDate" value="${todayStr()}"></label>
+      <label class="field"><span>Note (optional)</span><input class="input" id="pNote" maxlength="120"></label>
+      <div class="err" id="pErr"></div>
+      <button class="btn primary block" type="submit">Log payment</button>
+    </form>`);
+  $('#pAmt').focus(); $('#pAmt').select();
+}
+
+/* --- category rename --- */
+function openRenameSheet(id){
+  const c = catById(id);
+  openSheet(`<h3>Rename category</h3><form data-form="renameCat" data-id="${id}">
+    <input class="input" id="rnName" value="${esc(c.name)}" maxlength="40">
+    <div class="err" id="rnErr"></div>
+    <button class="btn primary block" type="submit" style="margin-top:10px">Save</button></form>`);
+  $('#rnName').focus();
+}
+
+/* --- export --- */
+function download(name, text, mime){
+  const blob = new Blob([text], { type: mime });
+  const file = new File([blob], name, { type: mime });
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (ios && navigator.canShare && navigator.canShare({ files: [file] })){
+    navigator.share({ files: [file], title: name }).catch(() => {});
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function exportCsv(){
+  const q = v => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const rows = [['date','type','category','amount','currency','amount_twd','note']];
+  live('transactions').sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
+    .forEach(t => rows.push([t.date, t.type, catName(t.categoryId), t.amount, t.currency, round2(txTWD(t)), t.note || '']));
+  download(`finance-transactions-${todayStr()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+}
+function exportJson(){ download(`finance-backup-${todayStr()}.json`, JSON.stringify(DB, null, 2), 'application/json'); }
+
+/* ---------------- actions ---------------- */
+const ACT = {
+  tab: el => { S.tab = el.dataset.tab; S.openHist = null; window.scrollTo(0, 0); render(); },
+  openSettings: () => { S.tab = 'settings'; window.scrollTo(0, 0); render(); },
+  month: el => { S.month = addMonths(S.month, +el.dataset.d); render(); },
+  thisMonth: () => { S.month = curMonth(); render(); },
+  addExpense: () => openTxSheet('expense'),
+  addIncome: () => openTxSheet('income'),
+  editTx: el => openTxSheet(null, el.dataset.id),
+  txType: el => { txDraft.type = el.dataset.v; txDraft.categoryId = null; renderTxSheet(); },
+  txCur: el => { txDraft.currency = el.dataset.v; renderTxSheet(); },
+  txCat: el => { txDraft.categoryId = el.dataset.v; document.querySelectorAll('#sheet .chip').forEach(c => c.classList.toggle('on', c === el)); $('#txErr').textContent = ''; },
+  delTx: async () => {
+    const d = txDraft;
+    if (!await confirmSheet('Delete this entry?', `${catName(d.categoryId)} · ${fmt(d.amount, d.currency)} on ${dateLabel(d.date)}${d.debtTxId ? '. The debt payment will be removed too.' : ''}`)) return;
+    removeRec('transactions', d.id); if (d.debtTxId) removeRec('debtTx', d.debtTxId);
+    closeSheet(true); commit('Deleted');
+  },
+  tfType: el => { S.tf.type = el.dataset.v; S.tf.cat = 'all'; render(); },
+  closeSheet: () => closeSheet(),
+  cfYes: () => { const r = confirmResolve; confirmResolve = null; closeSheet(true); r && r(true); },
+  cfNo: () => closeSheet(),
+  editBudget: el => openBudgetSheet(el.dataset.cat),
+  delBudget: el => { removeRec('budgets', budgetId(el.dataset.cat || null)); closeSheet(true); commit('Limit removed'); },
+  gdSeg: el => { S.gd = el.dataset.v; S.openHist = null; render(); },
+  gotoGoals: () => { S.tab = 'gd'; S.gd = 'goals'; render(); },
+  newGoal: () => openGoalSheet(),
+  editGoal: el => openGoalSheet(el.dataset.id),
+  goalTx: el => openGoalTxSheet(el.dataset.id, +el.dataset.dir),
+  toggleHist: el => { S.openHist = S.openHist === el.dataset.id ? null : el.dataset.id; render(); },
+  delGoal: async el => {
+    const g = live('goals').find(x => x.id === el.dataset.id);
+    if (!await confirmSheet(`Delete "${g.name}"?`, 'The goal and its contribution history will be hidden.')) return;
+    removeRec('goals', g.id); goalTxs(g.id).forEach(x => removeRec('goalTx', x.id)); commit('Goal deleted');
+  },
+  delGoalTx: async el => {
+    const x = live('goalTx').find(r => r.id === el.dataset.id); const g = live('goals').find(r => r.id === x.goalId);
+    if (!await confirmSheet('Delete this contribution?', `${fmtSigned(x.amount, g.currency)} on ${dateLabel(x.date)}`)) return;
+    removeRec('goalTx', x.id); commit('Deleted');
+  },
+  strategy: el => { DB.meta = { ...DB.meta, debtStrategy: el.dataset.v, updatedAt: nowISO() }; commit(); },
+  newDebt: () => openDebtSheet(),
+  editDebt: el => openDebtSheet(el.dataset.id),
+  payDebt: el => openPaySheet(el.dataset.id),
+  delDebt: async el => {
+    const d = live('debts').find(x => x.id === el.dataset.id);
+    if (!await confirmSheet(`Delete "${d.name}"?`, 'The debt will be removed. Payments you logged stay in your transactions as expenses.')) return;
+    removeRec('debts', d.id); commit('Debt deleted');
+  },
+  delDebtTx: async el => {
+    const e = live('debtTx').find(x => x.id === el.dataset.id); const d = live('debts').find(x => x.id === e.debtId);
+    if (!await confirmSheet('Delete this payment?', `${fmt(e.amount, d.currency)} on ${dateLabel(e.date)}. Its expense entry will be deleted too, and the balance goes back up.`)) return;
+    removeRec('debtTx', e.id); if (e.transactionId) removeRec('transactions', e.transactionId); commit('Payment deleted');
+  },
+  syncPill: () => {
+    if (syncStatus === 'error'){
+      openSheet(`<h3>Sync problem</h3><p>${esc(syncErr)}</p><p class="small">Your changes are safe on this phone and will be saved to GitHub once this is fixed.</p>
+        <div class="btns"><button class="btn" data-act="editConnFromSheet">GitHub connection</button><button class="btn primary" data-act="syncNowSheet">Try again</button></div>`);
+    } else { sync(); refreshRate(); }
+  },
+  syncNow: () => { sync(); toast('Syncing…'); },
+  syncNowSheet: () => { closeSheet(true); sync(); },
+  editConn: () => showSetup('edit'),
+  editConnFromSheet: () => { closeSheet(true); showSetup('edit'); },
+  cancelSetup: () => enterApp(),
+  setupOffline: () => submitSetup(true),
+  autoRate: async () => {
+    const r = rateInfo(); if (r && r.manual) lsSet(LS.rate, { ...r, manual: false, fetchedDay: '' });
+    toast('Getting the latest rate…');
+    const ok = await refreshRate(true);
+    toast(ok ? 'Rate updated' : 'Could not get a rate. Using the last saved one.'); render();
+  },
+  catType: el => { S.catType = el.dataset.v; render(); },
+  renameCat: el => openRenameSheet(el.dataset.id),
+  moveCat: el => {
+    const list = cats(S.catType), i = list.findIndex(c => c.id === el.dataset.id), j = i + +el.dataset.d;
+    if (j < 0 || j >= list.length) return;
+    list.forEach((c, k) => { if (c.order !== k) upsert('categories', { id: c.id, order: k }); }); // normalize first
+    upsert('categories', { id: list[i].id, order: j }); upsert('categories', { id: list[j].id, order: i });
+    commit();
+  },
+  delCat: async el => {
+    const c = catById(el.dataset.id);
+    if (!await confirmSheet(`Delete "${c.name}"?`, 'Entries that already use it keep the name. It just won\'t show up as a choice anymore.')) return;
+    removeRec('categories', c.id); removeRec('budgets', budgetId(c.id)); commit('Category deleted');
+  },
+  changePin: () => { returnToApp = true; showLock('change0'); },
+  cancelPinChange: () => enterApp(),
+  lockNow: () => showLock('unlock'),
+  exportCsv, exportJson,
+  resetPhone,
+  pinKey: el => onPinKey(el.dataset.k),
+  forgotPin: () => forgotPinScreen(),
+  backToLock: () => showLock('unlock'),
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
+  const f = ACT[el.dataset.act]; if (f){ e.preventDefault(); f(el, e); }
+});
+const FORMS = {
+  tx: () => saveTx(),
+  setup: () => submitSetup(false),
+  forgot: () => {
+    const t = $('#fpToken').value.trim(), c = cfg();
+    if (c && t && t === c.token){ returnToApp = false; showLock('new1'); }
+    else $('#fpErr').textContent = "That token doesn't match the one saved on this phone.";
+  },
+  budget: f => {
+    const v = parseAmt($('#budAmt').value), catId = f.dataset.cat || null;
+    if (!(v > 0)) { $('#budErr').textContent = 'Enter a limit greater than 0.'; return; }
+    upsert('budgets', { id: budgetId(catId), categoryId: catId, limit: v, deleted: false });
+    closeSheet(true); commit('Limit saved');
+  },
+  goal: f => {
+    const name = $('#gName').value.trim(), target = parseAmt($('#gTarget').value);
+    if (!name) return $('#gErr').textContent = 'Give the goal a name.';
+    if (!(target > 0)) return $('#gErr').textContent = 'Enter a target greater than 0.';
+    upsert('goals', { id: f.dataset.id || uid(), name, target, currency: $('#gCur').value, targetDate: $('#gDate').value || null });
+    closeSheet(true); commit('Goal saved');
+  },
+  goalTx: f => {
+    const id = f.dataset.id, dir = +f.dataset.dir, amt = parseAmt($('#gtAmt').value), g = live('goals').find(x => x.id === id);
+    if (!(amt > 0)) return $('#gtErr').textContent = 'Enter an amount greater than 0.';
+    if (dir < 0 && amt > goalBal(id) + 0.001) return $('#gtErr').textContent = `You can withdraw at most ${fmt(goalBal(id), g.currency)}.`;
+    upsert('goalTx', { id: uid(), goalId: id, amount: dir * amt, date: $('#gtDate').value || todayStr(), note: $('#gtNote').value.trim() });
+    closeSheet(true); commit(dir > 0 ? 'Contribution added' : 'Withdrawal saved');
+  },
+  debt: f => {
+    const id = f.dataset.id, name = $('#dName').value.trim(), bal = parseAmt($('#dBal').value), apr = parseAmt($('#dApr').value || '0'), pay = parseAmt($('#dPay').value || '0');
+    const err = m => { $('#dErr').textContent = m; };
+    if (!name) return err('Give the debt a name.');
+    if (!(bal >= 0)) return err('Enter the current balance.');
+    if (!(apr >= 0)) return err('Enter the interest rate (0 if none).');
+    if (!(pay >= 0)) return err('Enter the planned monthly payment.');
+    if (id){
+      upsert('debts', { id, name, apr, payment: pay });
+      if (Math.abs(bal - debtBal(id)) > 0.004) upsert('debtTx', { id: uid(), debtId: id, kind: 'adjust', balance: bal, amount: bal, date: todayStr() });
+    } else {
+      const nid = uid();
+      upsert('debts', { id: nid, name, currency: $('#dCur').value, apr, payment: pay });
+      upsert('debtTx', { id: uid(), debtId: nid, kind: 'open', balance: bal, amount: bal, date: todayStr() });
+    }
+    closeSheet(true); commit('Debt saved');
+  },
+  pay: f => {
+    const d = live('debts').find(x => x.id === f.dataset.id), amt = parseAmt($('#pAmt').value), date = $('#pDate').value || todayStr(), note = $('#pNote').value.trim();
+    if (!(amt > 0)) return $('#pErr').textContent = 'Enter an amount greater than 0.';
+    const dtId = uid(), txId = uid();
+    upsert('debtTx', { id: dtId, debtId: d.id, kind: 'payment', amount: amt, date, note, transactionId: txId });
+    upsert('transactions', { id: txId, type: 'expense', amount: amt, currency: d.currency, categoryId: DEBT_CAT, date, note: note || 'Payment: ' + d.name, rate: d.currency === 'PHP' ? curRate() : null, debtTxId: dtId });
+    closeSheet(true); commit(debtBal(d.id) <= 0.005 ? '🎉 ' + d.name + ' is paid off!' : 'Payment logged');
+  },
+  renameCat: f => {
+    const n = $('#rnName').value.trim(); if (!n) return $('#rnErr').textContent = 'Enter a name.';
+    upsert('categories', { id: f.dataset.id, name: n }); closeSheet(true); commit('Renamed');
+  },
+  addCat: () => {
+    const n = $('#newCat').value.trim(); if (!n) return;
+    const list = cats(S.catType);
+    if (list.some(c => c.name.toLowerCase() === n.toLowerCase())) return toast('That category already exists');
+    upsert('categories', { id: uid(), name: n, type: S.catType, order: list.length ? Math.max(...list.map(c => c.order)) + 1 : 0 });
+    commit('Category added');
+  },
+  rate: () => {
+    const v = parseFloat($('#manualRate').value.replace(',', '.'));
+    if (!(v > 0 && v < 100)) return toast('Enter a rate like 0.5146');
+    lsSet(LS.rate, { rate: v, asOf: todayStr(), fetchedDay: todayStr(), manual: true, source: 'manual' });
+    render(); toast('Manual rate saved');
+  },
+};
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form[data-form]'); if (!f) return;
+  e.preventDefault(); const h = FORMS[f.dataset.form]; if (h) h(f);
+});
+document.addEventListener('input', e => {
+  const el = e.target.closest('[data-filter]'); if (!el) return;
+  S.tf[el.dataset.filter] = el.value; renderTxList();
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('select[data-filter]'); if (!el) return;
+  S.tf[el.dataset.filter] = el.value; renderTxList();
+});
+
+/* ---------------- lifecycle ---------------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ hiddenAt = Date.now(); if (lsGet(LS.dirty, false)) sync(); return; }
+  if (!cfg()) return;
+  const appOpen = !$('#app').classList.contains('hidden');
+  if (hiddenAt && Date.now() - hiddenAt >= LOCK_AFTER_MS && appOpen && lsGet(LS.pin)) showLock('unlock');
+  hiddenAt = 0;
+  sync(); refreshRate();
+});
+window.addEventListener('online', () => { if (cfg()){ sync(); refreshRate(); } });
+window.addEventListener('offline', () => setStatus('offline'));
+window.addEventListener('storage', e => { if (e.key === LS.data){ loadDB(); render(false); } }); // another tab changed data
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) render(false); }, 50));
+document.addEventListener('keydown', e => { // physical keyboard on the PIN screen
+  if ($('#lock').classList.contains('hidden') || !$('#lock .keypad')) return;
+  if (/^\d$/.test(e.key)) onPinKey(e.key); else if (e.key === 'Backspace') onPinKey('del');
+});
+
+function init(){
+  loadDB();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (!cfg()){ showSetup('new'); return; }
+  if (lsGet(LS.pin)) showLock('unlock'); else { returnToApp = false; showLock('new1'); }
+  setStatus(lsGet(LS.dirty, false) ? (navigator.onLine ? 'saving' : 'offline') : 'synced');
+  sync(); refreshRate();
+}
+init();
+</script>
+</body>
+</html>
