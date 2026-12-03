@@ -16,6 +16,9 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" defer onload="window.onChartReady&&window.onChartReady()"></script>
 <style>
+/* Tiny font containing ONLY the peso sign (from Inter, SIL Open Font License), so ₱ shows on every phone */
+@font-face{font-family:"PesoSign";src:url(data:font/woff;base64,d09GRk9UVE8AAASIAAsAAAAABUQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAABEAAAAXMAAAGh5Udye0dQT1MAAAQ8AAAAIAAAACBEdkx1R1NVQgAABFwAAAAqAAAAKrj6uPRPUy8yAAAC5AAAAFUAAABgkOCTGWNtYXAAAAP4AAAALQAAADQADCEEaGVhZAAAAoQAAAA2AAAANjDb8nZoaGVhAAACxAAAACAAAAAkFoUK8WhtdHgAAAK8AAAACAAAAAgKkQGObWF4cAAAAQgAAAAGAAAABgACUABuYW1lAAADPAAAALkAAAF4HBs1NXBvc3QAAAQoAAAAEwAAACD+pwCMAABQAAACAAB4nFWOPU8bQRCGd20PrITlCMSJ5iBL4wQh/IHB0CFIEzo+S4oLPvyR+M7cnQtaGiTPSVDQ0VouKCjShIYm+QORewokJEQBokGzYR0J2bihevS8M69mOItFGOc8seoEtjezYRfrPyyvmywpk6lxribiTH2MKBnVT/EoyXhs4utheIzYR3zQfBn7/9kcPTfFNVDxw7HKjlBlmA1wLobmdypu3SnPZlayc6lM74bcXpWWU5BvUvalJQPPKthVy/su3T3p+VU/9cWtHXjlYimQs5lsXm6V7P7+mudW7N1ALteDkuv5b2H/654wxvgRi3Ae/X2beKYqGrSBgCoNdIpALaT04x9yBC0gICVBTyKEzbCJLYGtRrPRFDTZnywibJKj0w+6haKzjoD6L+hPXSaBeky9838nlDQ67W49BaqNEPrhPtYE1hr7DV902vrKQJoGdYlQ0Dxv6RwKulD3RudXtzQFdIZAObz59lMzkTBjd8YrDfanlwAAAQAAAAQAAJd+wj1fDzz1AAMIAAAAAADhgFONAAAAAOGAU6j6F/1sFKoI3QAAAAMAAgAAAAAAAAVAAUgFUQBGeJxjYGRgYD/wT4iBQbTkl8T3DJFVDIwMqIAJAItGBZR4nC3JsRGAIBAAweP9H4ytAGuwDhPJqcjA2MQa6IAGSCzEEhyHwUs2ONRmd2Bgi1bg7EpllwsEG2goPflli2ukhByyL+8EvrgHcO1pshsIjB97Ug4RAAAAeJyNzkFKw2AUReEvNio6cAEd/RuoNNUUJCNxJCiEVhw4KxKSiDSSpgP35TpckxCCREGQNzm8d7j34diTiSg+Qc7AkVP5wAfOvp2JO9XAsamPgQ8tfQ58ZBrFbjTevGvVSpVOsDCXWAoeVArBra1OoRXkWo0XhefevrbXqTRau5G5UijtvdpoXTo37ydTqnVmNlILiQuJ1JVUZmXt3lo2Spr9yhp/8/Py2G93ao2t8M/WP5u+ANuONG4AAAB4nCXJ0Q0AEBDA0MfdCAYwklVNZBSCnzZNURFoQnlOHSlv97n35xrvO16HBy0AAAB4nGNgZgCDf0sYehiwAAAyhQIyAAABAAAACgAcAB4AAURGTFQACAAEAAAAAP//AAAAAAAAAAEAAAAKACYAKAACREZMVAAObGF0bgAYAAQAAAAA//8AAAAAAAAAAAAAAAA=) format("woff");font-weight:100 599;unicode-range:U+20B1}
+@font-face{font-family:"PesoSign";src:url(data:font/woff;base64,d09GRk9UVE8AAAR4AAsAAAAABSgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAABEAAAAWwAAAGf7OydF0dQT1MAAAQsAAAAIAAAACBEdkx1R1NVQgAABEwAAAAqAAAAKrj6uPRPUy8yAAAC3AAAAFQAAABgkgyWV2NtYXAAAAPoAAAALQAAADQADCEEaGVhZAAAAnwAAAA2AAAANjB48pZoaGVhAAACvAAAACAAAAAkFiEJgmhtdHgAAAK0AAAACAAAAAgK+QGebWF4cAAAAQgAAAAGAAAABgACUABuYW1lAAADMAAAALcAAAFgGQQyunBvc3QAAAQYAAAAEwAAACD+wAC+AABQAAACAAB4nFWOvy9DURTH723fqYsXQrylebhTJ6UVhEGktbSDRISNodHqK22fvPf8WgwWSU+TJmYpk0Fs/gMmIlaJf8DMcq68J5FXXUzf8/me8833cKZFGOe8P1/3Sk4ya1eLIWaVydQoV2M6U+MRJaNqRPPf9Cit6dpY7qzZQuyK3mN+3/9kzJFbU3wAFQdbamqYykMsxrnon90qVw/qlelUNj0zmep0yI28LNSL8g8qrixIzykUS7WCsyftHem4NXdy2d4/cSply5PTqfScXLdK3ftVx94tbXsyc+BZtuP+meHXnYkxxs9ZhPPo4/sAbZKLBj0jIH0BrSDQC9ISaQ/UFJQM7QT4cYRmG6/wWuA1XjXaguLdzQTCBl34ixTzn1AEDQQMNPBHEdBPAHVU/8ffp5QwglyY10HlEJrHeISHAg/xqHEsgpx/aSD1gUoiVObzlq+jIFvdGMFEmOkFWkUgHV+tuwUxYGqfxi+u2KIOAAEAAAAEAACMlm43Xw889QADCAAAAAAA4YBTjQAAAADhgFPX+bP9UxSqCOcAAQADAAIAAAAAAAAFQAFIBbkAVnicY2BkYGA/8E+IgUG05OeWrz9FVjEwMqACJgCk6wa+eJwtybENgCAQQNHPeRepnYAdnINGegez0RXojWEBGgdxBGMI/uYVH7UoJwY2awW2rlQu2UHwAw2lJ78sKSaOkEMeyzvBWNwDuPZ0tRsI+A+lYg5/eJyNzk1Kw2AUheGntv6Ou4BvA5WmmoJkpILgQAhWHDjzJzQRaSSNA3fkIlyVKxDCZ8nAQbmT915ezj3Y92BoMDpETuSBI3nkHQcbZ+jKU+SRsa/Iu+a+I+8Z+3Gp9u5To7JUagUzU4m54E6pEFxbaRUaQa5Re1V47uxzH1qlWmPdMy/U3rw4dWzaTWap0pp4lJpJnEikzqQytxZuLGS9jMkmpd/g73bf7WuV2krY8tM/6b9dji/bAHicJcnRDQAQEMDQx90IBjCSVU1kFIKfNk1REWhCeU4dKW/3uffnGu87XocHLQAAAHicY2BmAIN/exn2MWABADjeAn0AAAEAAAAKABwAHgABREZMVAAIAAQAAAAA//8AAAAAAAAAAQAAAAoAJgAoAAJERkxUAA5sYXRuABgABAAAAAD//wAAAAAAAAAAAAAAAA==) format("woff");font-weight:600 900;unicode-range:U+20B1}
 :root{
   --bg:#F7F7F5; --card:#FFFFFF; --card2:#EFEFEC; --text:#1E1F22; --muted:#5C5F66; --line:#E2E2DD;
   --green:#2E7D4F; --green-text:#2E7D4F; --green-soft:rgba(46,125,79,.12);
@@ -35,7 +38,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text)}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans TC","Noto Sans",sans-serif;font-size:16px;line-height:1.4;
+body{font-family:"PesoSign",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Noto Sans TC","Noto Sans",sans-serif;font-size:16px;line-height:1.4;
   -webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -166,6 +169,8 @@ input[type=date].input{display:block}
 .table th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);text-align:left;font-weight:700;padding:6px 4px}
 .table td{padding:9px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .table td.r,.table th.r{text-align:right}
+.table.inc{font-size:13px;margin-top:12px}
+.table.inc td,.table.inc th{padding-left:2px;padding-right:2px}
 .xbtn{color:var(--muted);font-size:18px;width:36px;height:36px;border-radius:10px}
 .xbtn:active{background:var(--card2)}
 
@@ -253,7 +258,7 @@ input[type=date].input{display:block}
    No tokens or data are stored in this code.
    ===================================================================== */
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const $ = s => document.querySelector(s);
 const EPOCH = '2000-01-01T00:00:00.000Z';
 const DEBT_CAT = 'e-debt-payment';
@@ -261,7 +266,7 @@ const LOCK_AFTER_MS = 5 * 60 * 1000;
 const FALLBACK_RATE = 0.52; // only used if no rate has ever been fetched or entered
 const LS = { cfg:'ft_cfg', pin:'ft_pin', data:'ft_data', dirty:'ft_dirty', rate:'ft_rate',
              lastCur:'ft_lastcur', lastSync:'ft_lastsync' };
-const COLLS = ['categories','transactions','budgets','goals','goalTx','debts','debtTx'];
+const COLLS = ['categories','transactions','budgets','goals','goalTx','debts','debtTx','buckets'];
 
 /* ---------------- storage helpers ---------------- */
 function lsGet(k, d = null){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
@@ -354,11 +359,22 @@ function emptyData(){
   return { schema: 1, meta: { debtStrategy: 'avalanche', updatedAt: EPOCH }, categories: c,
     transactions: [], budgets: [], goals: [], goalTx: [], debts: [], debtTx: [] };
 }
+/* Income plan: every income is split into these buckets by percentage */
+const DEFAULT_BUCKETS = [['bk-needs','Needs',50,'spend'],['bk-wants','Wants',20,'spend'],['bk-savings','Savings',15,'save'],['bk-debt','Debt',10,'spend'],['bk-moto','Motorcycle fund',5,'save']];
+const DEFAULT_CAT_BUCKET = { 'e-food-dining':'bk-wants','e-groceries':'bk-needs','e-transport':'bk-needs','e-rent-housing':'bk-needs','e-bills-utilities':'bk-needs',
+  'e-phone-internet':'bk-needs','e-shopping':'bk-wants','e-health':'bk-needs','e-entertainment':'bk-wants','e-personal-care':'bk-wants','e-education':'bk-needs',
+  'e-gifts':'bk-wants','e-travel':'bk-wants','e-debt-payment':'bk-debt','e-other':'bk-wants' };
+const MOTO_GOAL = 'g-motorcycle';
 function normalize(d){
   if (!d || typeof d !== 'object') d = emptyData();
+  const hadBuckets = Array.isArray(d.buckets);
   for (const k of COLLS) if (!Array.isArray(d[k])) d[k] = [];
   if (!d.meta) d.meta = { debtStrategy: 'avalanche', updatedAt: EPOCH };
   if (!d.categories.length) d.categories = emptyData().categories;
+  // v1.1 additions (fixed IDs + old timestamps, so phones always agree and your own edits win)
+  if (!hadBuckets) d.buckets = DEFAULT_BUCKETS.map(([id, name, pct, type], i) => ({ id, name, pct, type, order: i, createdAt: EPOCH, updatedAt: EPOCH }));
+  if (!d.categories.find(c => c.id === 'i-part-time')) d.categories.push({ id: 'i-part-time', name: 'Part-time', type: 'income', order: 0.5, createdAt: EPOCH, updatedAt: EPOCH });
+  if (!d.goals.find(g => g.id === MOTO_GOAL)) d.goals.unshift({ id: MOTO_GOAL, name: 'Motorcycle emergency fund', target: 0, currency: 'TWD', targetDate: null, bucketId: 'bk-moto', createdAt: EPOCH, updatedAt: EPOCH });
   d.schema = 1;
   return d;
 }
@@ -414,6 +430,22 @@ function monthStats(ym){
   }
   s.net = s.inc - s.exp;
   return s;
+}
+const buckets = () => live('buckets').sort((a, b) => a.order - b.order);
+const catBucket = c => c.bucketId || DEFAULT_CAT_BUCKET[c.id] || 'bk-wants';
+const goalBucket = g => g.bucketId || (g.id === MOTO_GOAL ? 'bk-moto' : 'bk-savings');
+function planStats(ym){
+  const st = monthStats(ym), actual = {};
+  const map = {}; DB.categories.filter(c => c.type === 'expense').forEach(c => map[c.id] = catBucket(c));
+  for (const [cid, v] of Object.entries(st.byCat)){ const b = map[cid] || '?'; actual[b] = (actual[b] || 0) + v; }
+  for (const x of live('goalTx')){
+    if (x.date.slice(0, 7) !== ym) continue;
+    const g = DB.goals.find(g => g.id === x.goalId); if (!g) continue;
+    const b = goalBucket(g); actual[b] = (actual[b] || 0) + toTWD(x.amount, g.currency);
+  }
+  const bs = buckets(), ids = new Set(bs.map(b => b.id));
+  const unassigned = Object.entries(actual).filter(([k]) => !ids.has(k)).reduce((s, [, v]) => s + v, 0);
+  return { inc: st.inc, rows: bs.map(b => ({ b, planned: st.inc * b.pct / 100, actual: actual[b.id] || 0 })), unassigned, total: bs.reduce((s, b) => s + b.pct, 0) };
 }
 const budgetId = catId => 'b-' + (catId || 'overall');
 const budgetFor = catId => live('budgets').find(b => b.id === budgetId(catId));
@@ -642,7 +674,7 @@ function forgotPinScreen(){
 }
 
 /* ---------------- app shell ---------------- */
-const S = { tab: 'home', month: curMonth(), tf: { type: 'all', cat: 'all', cur: 'all', q: '' }, gd: 'goals', catType: 'expense', openHist: null };
+const S = { tab: 'home', bud: 'plan', month: curMonth(), tf: { type: 'all', cat: 'all', cur: 'all', q: '' }, gd: 'goals', catType: 'expense', openHist: null };
 let hiddenAt = 0;
 function enterApp(){
   $('#lock').classList.add('hidden'); $('#setup').classList.add('hidden'); $('#app').classList.remove('hidden');
@@ -713,9 +745,25 @@ function viewHome(){
   }
   const until = m < cm ? monthEnd(m) : null;
   const goals = live('goals');
+  const yr = m.slice(0, 4), endM = monthEnd(m), src = {};
+  for (const t of live('transactions')){
+    if (t.type !== 'income') continue;
+    const o = src[t.categoryId] || (src[t.categoryId] = { month: 0, year: 0, all: 0, n: 0 }), v = txTWD(t);
+    o.all += v;
+    if (t.date.slice(0, 4) === yr && t.date <= endM) o.year += v;
+    if (t.date.slice(0, 7) === m){ o.month += v; o.n++; }
+  }
+  const srcRows = DB.categories.filter(c => c.type === 'income' && src[c.id]).sort((a, b) => a.order - b.order).map(c => { const o = src[c.id];
+    return `<tr><td><b>${esc(c.name)}</b><div class="small">${o.n} payment${o.n === 1 ? '' : 's'}</div></td><td class="r">${fmt(o.month)}</td><td class="r">${fmt(o.year)}</td><td class="r">${fmt(o.all)}</td></tr>`; }).join('');
+  const incomeCard = `<section class="card"><div class="label">Income · ${monthLabel(m)}</div>
+    <div class="big pos">${fmt(st.inc)}</div>
+    <div class="subs"><span>TWD <b>${fmt(st.incTWD, 'TWD')}</b></span><span>PHP <b>${fmt(st.incPHP, 'PHP')}</b></span></div>
+    ${srcRows ? `<table class="table inc"><thead><tr><th>Source</th><th class="r">${monthTiny(m)}</th><th class="r">${yr}</th><th class="r">All time</th></tr></thead><tbody>${srcRows}</tbody></table>`
+      : `<p class="muted" style="margin:10px 0 0">No income yet. Tap <b>+ Income</b> to add your salary or a day of part-time pay.</p>`}
+    </section>`;
   const goalsCard = `<section class="card"><div class="row"><div class="label" style="margin:0">Savings goals${until ? ' · end of ' + monthShort(m) : ''}</div><button class="link" data-act="gotoGoals">See all</button></div>
-    ${goals.length ? goals.map(g => { const b = goalBal(g.id, until), p = g.target > 0 ? b / g.target * 100 : 0; return `<div style="margin-top:10px">
-      <div class="row"><span style="font-weight:600">${esc(g.name)}</span><span class="small">${fmt(b, g.currency)} / ${fmt(g.target, g.currency)} · ${Math.floor(p)}%</span></div>${bar(p, 'thin')}</div>`; }).join('')
+    ${goals.length ? goals.map(g => { const b = goalBal(g.id, until), hasT = g.target > 0, p = hasT ? b / g.target * 100 : 0; return `<div style="margin-top:10px">
+      <div class="row"><span style="font-weight:600">${esc(g.name)}</span><span class="small">${hasT ? `${fmt(b, g.currency)} / ${fmt(g.target, g.currency)} · ${Math.floor(p)}%` : `<b class="pos">${fmt(b, g.currency)}</b> saved`}</span></div>${hasT ? bar(p, 'thin') : ''}</div>`; }).join('')
       : `<p class="muted" style="margin:8px 0 0">No goals yet. <button class="link" data-act="newGoal">Add one</button></p>`}
     </section>`;
   return monthBar() + `
@@ -725,7 +773,7 @@ function viewHome(){
       <div class="sep"></div>
       <div class="row small"><span>Income <b class="pos">${fmt(st.inc)}</b></span><span>Net <b class="${st.net < 0 ? 'neg' : 'pos'}">${fmtSigned(st.net)}</b></span></div>
       <div class="ratenote">${esc(rateLine())}</div>
-    </section>` + budgetCard + goalsCard;
+    </section>` + incomeCard + budgetCard + goalsCard;
 }
 
 /* ---------------- TRANSACTIONS ---------------- */
@@ -767,6 +815,36 @@ function renderTxList(){
 
 /* ---------------- BUDGETS ---------------- */
 function viewBudgets(){
+  return monthBar() + `<div class="seg" style="margin-bottom:14px">
+    <button data-act="budSeg" data-v="plan" class="${S.bud === 'plan' ? 'on' : ''}">Income plan</button>
+    <button data-act="budSeg" data-v="limits" class="${S.bud === 'limits' ? 'on' : ''}">Category limits</button></div>` +
+    (S.bud === 'plan' ? viewPlan() : viewLimits());
+}
+function viewPlan(){
+  const m = S.month, ps = planStats(m), past = m < curMonth();
+  const rows = ps.rows.map(({ b, planned, actual }) => {
+    let barHtml, line;
+    if (b.type === 'save'){
+      barHtml = bar(planned > 0 ? actual / planned * 100 : (actual > 0 ? 100 : 0));
+      line = planned <= 0 ? `<span class="small">${fmt(actual)} saved</span>`
+        : actual >= planned ? `<span class="pos" style="font-weight:600;font-size:13px">✓ ${fmt(actual)} saved · on track</span>`
+        : `<span class="small">${fmt(actual)} saved · ${fmt(planned - actual)} ${past ? 'short' : 'more to save'}</span>`;
+    } else {
+      const s = planned > 0 ? budgetState(actual, planned) : (actual > 0 ? 'over' : 'ok'), diff = planned - actual;
+      barHtml = bar(planned > 0 ? actual / planned * 100 : (actual > 0 ? 100 : 0), s);
+      line = diff < 0 ? `<span class="warnline">${fmt(actual)} spent · over by ${fmt(-diff)}</span>`
+        : `<span class="small">${fmt(actual)} spent · ${fmt(diff)} left</span>${s === 'warn' ? ' <span class="warnline">⚠</span>' : ''}`;
+    }
+    return `<div class="list-item"><div class="row"><b>${esc(b.name)} <span class="small">${b.pct}%</span></b><span class="small">${b.type === 'save' ? 'Save' : 'Plan'} <b style="color:var(--text)">${fmt(planned)}</b></span></div>${barHtml}${line}</div>`;
+  }).join('');
+  return `<section class="card"><div class="label">Income · ${monthLabel(m)}</div><div class="mid pos">${fmt(ps.inc)}</div>
+    <div class="small" style="margin-top:4px">Your income is split by these percentages. Spending counts toward its category's bucket. Money put into a savings goal counts toward that goal's bucket.</div>
+    ${Math.abs(ps.total - 100) > 0.01 ? `<div class="warnline" style="margin-top:6px">⚠ Your percentages add up to ${round2(ps.total)}%, not 100%.</div>` : ''}</section>
+    <section class="card">${rows || '<div class="empty">No buckets yet.</div>'}
+    ${ps.unassigned > 0 ? `<div class="list-item"><div class="row"><b>Not in any bucket</b><span class="small">${fmt(ps.unassigned)}</span></div></div>` : ''}
+    <div class="btns"><button class="btn primary block" data-act="editPlan">Edit plan</button></div></section>`;
+}
+function viewLimits(){
   const m = S.month, cm = curMonth(), past = m < cm, future = m > cm, st = monthStats(m);
   const daysLeft = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1; })();
   const status = (spent, limit) => {
@@ -790,8 +868,7 @@ function viewBudgets(){
       <div class="row"><b>${esc(c.name)}</b><span class="small ${s === 'over' ? 'neg' : ''}">${fmt(spent)} / ${fmt(b.limit)}</span></div>
       ${bar(spent / b.limit * 100, s)}<div>${status(spent, b.limit)}</div></button>`;
   }).join('');
-  return monthBar() +
-    `<p class="small" style="margin:-4px 4px 12px">${past ? '📋 Final results for ' + monthLabel(m) + ' (compared with your current limits).' : future ? 'This month hasn\'t started yet.' : daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left in ' + monthLabel(m) + '. Limits are in TWD.'}</p>` +
+  return `<p class="small" style="margin:-4px 4px 12px">${past ? '📋 Final results for ' + monthLabel(m) + ' (compared with your current limits).' : future ? 'This month hasn\'t started yet.' : daysLeft + ' day' + (daysLeft === 1 ? '' : 's') + ' left in ' + monthLabel(m) + '. Limits are in TWD.'}</p>` +
     ovCard + `<section class="card"><h2>By category</h2>${rows}</section>`;
 }
 
@@ -811,7 +888,8 @@ function monthEndRows(firstDate, fn, cur){
 function viewGoals(){
   const goals = live('goals');
   const cards = goals.map(g => {
-    const b = goalBal(g.id), p = g.target > 0 ? b / g.target * 100 : 0, rem = g.target - b;
+    const b = goalBal(g.id), hasT = g.target > 0, p = hasT ? b / g.target * 100 : 0, rem = hasT ? g.target - b : 0;
+    const bk = live('buckets').find(x => x.id === goalBucket(g));
     let dateLine = '';
     if (g.targetDate && rem > 0){
       const months = monthDiff(curMonth(), g.targetDate.slice(0, 7));
@@ -826,10 +904,10 @@ function viewGoals(){
       }</tbody></table>` + monthEndRows(txs[0].date, until => goalBal(g.id, until), g.currency) : `<p class="small">No contributions yet.</p>`);
     }
     return `<section class="card gcard">
-      <div class="row"><h2 style="margin:0">${esc(g.name)}</h2>${p >= 100 ? '<span class="badge">Reached 🎉</span>' : `<span class="small">${Math.floor(p)}%</span>`}</div>
-      <div class="row" style="margin-top:6px"><span class="mid pos">${fmt(b, g.currency)}</span><span class="small">of ${fmt(g.target, g.currency)}</span></div>
-      ${bar(p)}
-      <div class="small">${rem > 0 ? fmt(rem, g.currency) + ' to go' : 'Target reached'}${g.currency === 'PHP' ? ' · ≈ ' + fmt(toTWD(b, 'PHP')) + ' saved' : ''}</div>
+      <div class="row"><h2 style="margin:0">${esc(g.name)}</h2>${!hasT ? '' : p >= 100 ? '<span class="badge">Reached 🎉</span>' : `<span class="small">${Math.floor(p)}%</span>`}</div>
+      <div class="row" style="margin-top:6px"><span class="mid pos">${fmt(b, g.currency)}</span><span class="small">${hasT ? 'of ' + fmt(g.target, g.currency) : 'saved · no target'}</span></div>
+      ${hasT ? bar(p) : ''}
+      <div class="small">${hasT ? (rem > 0 ? fmt(rem, g.currency) + ' to go' : 'Target reached') : 'Ready for emergencies'}${g.currency === 'PHP' ? ' · ≈ ' + fmt(toTWD(b, 'PHP')) : ''}${bk ? ' · ' + esc(bk.name) + ' (' + bk.pct + '% of income)' : ''}</div>
       ${dateLine ? `<div class="small" style="margin-top:2px">${dateLine}</div>` : ''}
       <div class="actions">
         <button class="btn sm primary" data-act="goalTx" data-id="${g.id}" data-dir="1">+ Add</button>
@@ -1158,6 +1236,7 @@ function saveTx(){
   if (!d.debtTxId) lsSet(LS.lastCur, d.currency);
   closeSheet(true);
   commit(d.id ? 'Saved' : (d.type === 'income' ? 'Income added' : 'Expense added'));
+  if (!d.id && d.type === 'income') openSplitSheet(rec);
 }
 
 /* --- budgets --- */
@@ -1173,15 +1252,104 @@ function openBudgetSheet(catId){
   $('#budAmt').focus();
 }
 
+/* --- income plan editor --- */
+let planDraft = null, planCats = {};
+function openPlanSheet(){
+  planDraft = buckets().map(b => ({ ...b }));
+  planCats = {}; cats('expense').forEach(c => planCats[c.id] = catBucket(c));
+  renderPlanSheet();
+}
+function readPlanDraft(){
+  document.querySelectorAll('#sheet .bkrow').forEach((r, i) => { const d = planDraft[i];
+    d.name = r.querySelector('.bkName').value; d.pct = r.querySelector('.pctIn').value; d.type = r.querySelector('.bkType').value; });
+  document.querySelectorAll('#sheet .catBk').forEach(sel => planCats[sel.dataset.cat] = sel.value);
+}
+function updatePctSum(){
+  let sum = 0; document.querySelectorAll('#sheet .pctIn').forEach(i => sum += parseFloat(i.value) || 0); sum = round2(sum);
+  const el = $('#pctSum'); if (el){ el.textContent = 'Total ' + sum + '%'; el.className = Math.abs(sum - 100) > 0.01 ? 'neg' : 'pos'; }
+}
+function renderPlanSheet(){
+  const sel = 'style="min-height:44px;padding:8px 28px 8px 10px;background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px"';
+  openSheet(`<h3>Edit income plan</h3>
+    <form data-form="plan">
+      <div class="small" style="display:grid;grid-template-columns:1fr 64px 92px 36px;gap:6px"><span>Bucket</span><span>%</span><span>Type</span><span></span></div>
+      ${planDraft.map((b, i) => `<div class="bkrow" style="display:grid;grid-template-columns:1fr 64px 92px 36px;gap:6px;margin-top:8px;align-items:center">
+        <input class="input bkName" value="${esc(b.name)}" maxlength="30" placeholder="Name" style="min-height:44px;padding:8px 10px">
+        <input class="input pctIn" inputmode="decimal" value="${esc(b.pct)}" style="min-height:44px;padding:8px 10px">
+        <select class="input bkType" ${sel}><option value="spend" ${b.type !== 'save' ? 'selected' : ''}>Spend</option><option value="save" ${b.type === 'save' ? 'selected' : ''}>Save</option></select>
+        <button type="button" class="xbtn" data-act="planDel" data-i="${i}" aria-label="Remove">✕</button></div>`).join('')}
+      <div class="row" style="margin-top:10px"><button type="button" class="btn sm" data-act="planAdd">+ Add bucket</button><b id="pctSum"></b></div>
+      <div class="hint">"Spend" buckets track spending (needs, wants, debt payments). "Save" buckets track money you put into savings goals. Percentages should add up to 100%.</div>
+      <div class="sep"></div>
+      <div style="font-weight:700">Which bucket does each expense category go in?</div>
+      ${cats('expense').map(c => `<div class="setrow"><span class="name" style="display:flex;align-items:center">${esc(c.name)}</span>
+        <select class="input catBk" data-cat="${c.id}" ${sel.replace('style="', 'style="width:150px;')}>${planDraft.map(b => `<option value="${b.id}" ${planCats[c.id] === b.id ? 'selected' : ''}>${esc(b.name || '(unnamed)')}</option>`).join('')}</select></div>`).join('')}
+      <div class="hint">Each savings goal picks its bucket in the goal's Edit screen.</div>
+      <div class="err" id="planErr"></div>
+      <button class="btn primary block" type="submit" style="margin-top:12px">Save plan</button>
+    </form>`);
+  updatePctSum();
+}
+function savePlan(){
+  readPlanDraft();
+  for (const d of planDraft){
+    d.name = d.name.trim(); d.pct = round2(parseFloat(d.pct));
+    if (!d.name) return $('#planErr').textContent = 'Every bucket needs a name.';
+    if (!(d.pct >= 0)) return $('#planErr').textContent = 'Percentages must be 0 or more.';
+  }
+  const keep = new Set(planDraft.map(d => d.id));
+  buckets().forEach(b => { if (!keep.has(b.id)) removeRec('buckets', b.id); });
+  planDraft.forEach((d, i) => {
+    const old = live('buckets').find(b => b.id === d.id);
+    if (!old || old.name !== d.name || old.pct !== d.pct || old.type !== d.type || old.order !== i)
+      upsert('buckets', { id: d.id, name: d.name, pct: d.pct, type: d.type, order: i, deleted: false });
+  });
+  cats('expense').forEach(c => { const v = planCats[c.id]; if (v && v !== catBucket(c)) upsert('categories', { id: c.id, bucketId: v }); });
+  closeSheet(true); commit('Plan saved');
+}
+
+/* --- split a new income into the plan --- */
+function openSplitSheet(t){
+  const bs = buckets(); if (!bs.length) return;
+  const goals = live('goals');
+  openSheet(`<h3>Split this income</h3>
+    <p class="small" style="margin-top:-6px">${esc(catName(t.categoryId))} · ${fmt(t.amount, t.currency)} · your plan says:</p>
+    <form data-form="split" data-tx="${t.id}">
+    ${bs.map(b => { const share = round2(t.amount * b.pct / 100), gs = b.type === 'save' ? goals.filter(g => goalBucket(g) === b.id) : [];
+      return `<div class="list-item"><div class="row"><b>${esc(b.name)} <span class="small">${b.pct}%</span></b><b class="${b.type === 'save' ? 'pos' : ''}">${fmt(share, t.currency)}</b></div>
+      ${gs.length && share > 0 ? `<label class="row spRow" style="justify-content:flex-start;gap:10px;margin-top:6px">
+        <input type="checkbox" class="spChk" data-share="${share}" checked style="width:22px;height:22px;accent-color:#2E7D4F;flex:0 0 auto">
+        <span class="small" style="flex:0 0 auto">Put into</span>
+        ${gs.length > 1 ? `<select class="input spGoal" style="flex:1;min-height:40px;padding:6px 28px 6px 10px;font-size:14px;background-position:calc(100% - 16px) 17px,calc(100% - 11px) 17px">${gs.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select>`
+          : `<input type="hidden" class="spGoal" value="${gs[0].id}"><b style="font-size:14px">${esc(gs[0].name)}</b>`}</label>` : ''}</div>`; }).join('')}
+      <button class="btn primary block" type="submit" style="margin-top:12px">Done</button>
+      <button class="btn ghost block" type="button" data-act="closeSheet">Skip</button>
+    </form>`);
+}
+function saveSplit(f){
+  const t = DB.transactions.find(x => x.id === f.dataset.tx); let n = 0;
+  f.querySelectorAll('.spRow').forEach(r => {
+    if (!r.querySelector('.spChk').checked) return;
+    const g = live('goals').find(x => x.id === r.querySelector('.spGoal').value); if (!g) return;
+    let a = +r.querySelector('.spChk').dataset.share;
+    if (t.currency !== g.currency){ const rt = t.rate || rateNow(); a = t.currency === 'PHP' ? a * rt : a / rt; }
+    a = round2(a);
+    if (a > 0){ upsert('goalTx', { id: uid(), goalId: g.id, amount: a, date: t.date, note: 'From ' + catName(t.categoryId) + ' income', incomeTxId: t.id }); n++; }
+  });
+  closeSheet(true);
+  if (n) commit(`Added to ${n} goal${n === 1 ? '' : 's'}`);
+}
+
 /* --- goals --- */
 function openGoalSheet(id){
   const g = id ? live('goals').find(x => x.id === id) : { currency: lsGet(LS.lastCur, 'TWD') };
   openSheet(`<h3>${id ? 'Edit goal' : 'New savings goal'}</h3>
     <form data-form="goal" data-id="${id || ''}">
       <label class="field"><span>Name</span><input class="input" id="gName" value="${esc(g.name || '')}" maxlength="60" placeholder="e.g. Emergency fund"></label>
-      <label class="field"><span>Target amount</span><input class="input" id="gTarget" inputmode="decimal" value="${g.target || ''}"></label>
+      <label class="field"><span>Target amount (optional)</span><input class="input" id="gTarget" inputmode="decimal" value="${g.target || ''}" placeholder="Leave empty for no target"></label>
       <label class="field"><span>Currency</span><select class="input" id="gCur"><option value="TWD" ${g.currency === 'TWD' ? 'selected' : ''}>TWD (NT$)</option><option value="PHP" ${g.currency === 'PHP' ? 'selected' : ''}>PHP (₱)</option></select></label>
       <label class="field"><span>Target date (optional)</span><input class="input" type="date" id="gDate" value="${esc(g.targetDate || '')}"></label>
+      ${buckets().some(b => b.type === 'save') ? `<label class="field"><span>Income plan bucket</span><select class="input" id="gBucket">${buckets().filter(b => b.type === 'save').map(b => `<option value="${b.id}" ${goalBucket(g) === b.id ? 'selected' : ''}>${esc(b.name)} (${b.pct}%)</option>`).join('')}</select></label>` : ''}
       <div class="err" id="gErr"></div>
       <button class="btn primary block" type="submit">Save goal</button>
       ${id ? `<button class="btn outline-red block" type="button" data-act="delGoal" data-id="${id}" style="margin-top:8px">Delete goal</button>` : ''}
@@ -1288,6 +1456,10 @@ const ACT = {
   cfYes: () => { const r = confirmResolve; confirmResolve = null; closeSheet(true); r && r(true); },
   cfNo: () => closeSheet(),
   editBudget: el => openBudgetSheet(el.dataset.cat),
+  budSeg: el => { S.bud = el.dataset.v; render(); },
+  editPlan: () => openPlanSheet(),
+  planAdd: () => { readPlanDraft(); planDraft.push({ id: uid(), name: '', pct: 0, type: 'save', order: planDraft.length }); renderPlanSheet(); const n = document.querySelectorAll('#sheet .bkName'); n[n.length - 1].focus(); },
+  planDel: el => { readPlanDraft(); planDraft.splice(+el.dataset.i, 1); renderPlanSheet(); },
   delBudget: el => { removeRec('budgets', budgetId(el.dataset.cat || null)); closeSheet(true); commit('Limit removed'); },
   gdSeg: el => { S.gd = el.dataset.v; S.openHist = null; render(); },
   gotoGoals: () => { S.tab = 'gd'; S.gd = 'goals'; render(); },
@@ -1366,6 +1538,8 @@ document.addEventListener('click', e => {
 });
 const FORMS = {
   tx: () => saveTx(),
+  plan: () => savePlan(),
+  split: f => saveSplit(f),
   setup: () => submitSetup(false),
   forgot: () => {
     const t = $('#fpToken').value.trim(), c = cfg();
@@ -1379,10 +1553,12 @@ const FORMS = {
     closeSheet(true); commit('Limit saved');
   },
   goal: f => {
-    const name = $('#gName').value.trim(), target = parseAmt($('#gTarget').value);
+    const name = $('#gName').value.trim(), raw = $('#gTarget').value.trim(), target = raw ? parseAmt(raw) : 0;
     if (!name) return $('#gErr').textContent = 'Give the goal a name.';
-    if (!(target > 0)) return $('#gErr').textContent = 'Enter a target greater than 0.';
-    upsert('goals', { id: f.dataset.id || uid(), name, target, currency: $('#gCur').value, targetDate: $('#gDate').value || null });
+    if (!(target >= 0)) return $('#gErr').textContent = 'Enter a target amount, or leave it empty.';
+    const rec = { id: f.dataset.id || uid(), name, target, currency: $('#gCur').value, targetDate: $('#gDate').value || null };
+    if ($('#gBucket')) rec.bucketId = $('#gBucket').value;
+    upsert('goals', rec);
     closeSheet(true); commit('Goal saved');
   },
   goalTx: f => {
@@ -1440,6 +1616,7 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const h = FORMS[f.dataset.form]; if (h) h(f);
 });
 document.addEventListener('input', e => {
+  if (e.target.classList && e.target.classList.contains('pctIn')) updatePctSum();
   const el = e.target.closest('[data-filter]'); if (!el) return;
   S.tf[el.dataset.filter] = el.value; renderTxList();
 });
