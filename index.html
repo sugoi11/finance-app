@@ -258,7 +258,7 @@ input[type=date].input{display:block}
    No tokens or data are stored in this code.
    ===================================================================== */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const $ = s => document.querySelector(s);
 const EPOCH = '2000-01-01T00:00:00.000Z';
 const DEBT_CAT = 'e-debt-payment';
@@ -1380,6 +1380,7 @@ function openDebtSheet(id){
       <label class="field"><span>Currency</span><select class="input" id="dCur" ${id ? 'disabled' : ''}><option value="TWD" ${d.currency === 'TWD' ? 'selected' : ''}>TWD (NT$)</option><option value="PHP" ${d.currency === 'PHP' ? 'selected' : ''}>PHP (₱)</option></select></label>
       <label class="field"><span>Current balance</span><input class="input" id="dBal" inputmode="decimal" value="${bal}"></label>
       ${id ? '<div class="hint" style="margin-top:-6px">Changing this records a "balance updated" entry in the history (e.g. after interest was added).</div>' : ''}
+      <label class="field"><span>Start date (when this debt began)</span><input class="input" type="date" id="dStart" value="${esc(id ? ((debtEvents(id).find(e => e.kind === 'open') || {}).date || todayStr()) : todayStr())}"></label>
       <label class="field"><span>Interest rate (APR %)</span><input class="input" id="dApr" inputmode="decimal" value="${d.apr ?? ''}" placeholder="e.g. 15"></label>
       <label class="field"><span>Planned monthly payment</span><input class="input" id="dPay" inputmode="decimal" value="${d.payment || ''}"></label>
       <div class="err" id="dErr"></div>
@@ -1575,13 +1576,19 @@ const FORMS = {
     if (!(bal >= 0)) return err('Enter the current balance.');
     if (!(apr >= 0)) return err('Enter the interest rate (0 if none).');
     if (!(pay >= 0)) return err('Enter the planned monthly payment.');
+    const start = $('#dStart').value || todayStr();
+    if (start > todayStr()) return err('The start date can\'t be in the future.');
     if (id){
+      const firstPay = debtEvents(id).find(e => e.kind === 'payment');
+      if (firstPay && start > firstPay.date) return err(`The start date must be on or before your first payment (${dateLabel(firstPay.date)}).`);
+      const open = debtEvents(id).find(e => e.kind === 'open');
+      if (open && open.date !== start) upsert('debtTx', { id: open.id, date: start });
       upsert('debts', { id, name, apr, payment: pay });
       if (Math.abs(bal - debtBal(id)) > 0.004) upsert('debtTx', { id: uid(), debtId: id, kind: 'adjust', balance: bal, amount: bal, date: todayStr() });
     } else {
       const nid = uid();
       upsert('debts', { id: nid, name, currency: $('#dCur').value, apr, payment: pay });
-      upsert('debtTx', { id: uid(), debtId: nid, kind: 'open', balance: bal, amount: bal, date: todayStr() });
+      upsert('debtTx', { id: uid(), debtId: nid, kind: 'open', balance: bal, amount: bal, date: start });
     }
     closeSheet(true); commit('Debt saved');
   },

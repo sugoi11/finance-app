@@ -1,7 +1,7 @@
 /* Service worker: makes the app open offline and feel like a native app.
    It caches ONLY the app's own files and the chart library — never your data,
    never GitHub API responses, never the exchange-rate API. */
-const CACHE = 'finance-v1.1.0';   // change this name when you update the app files
+const CACHE = 'finance-v1.1.1';   // change this name when you update the app files
 const SHELL = [
   './',
   './index.html',
