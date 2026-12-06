@@ -258,7 +258,7 @@ input[type=date].input{display:block}
    No tokens or data are stored in this code.
    ===================================================================== */
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const $ = s => document.querySelector(s);
 const EPOCH = '2000-01-01T00:00:00.000Z';
 const DEBT_CAT = 'e-debt-payment';
@@ -761,6 +761,22 @@ function viewHome(){
     ${srcRows ? `<table class="table inc"><thead><tr><th>Source</th><th class="r">${monthTiny(m)}</th><th class="r">${yr}</th><th class="r">All time</th></tr></thead><tbody>${srcRows}</tbody></table>`
       : `<p class="muted" style="margin:10px 0 0">No income yet. Tap <b>+ Income</b> to add your salary or a day of part-time pay.</p>`}
     </section>`;
+  /* Left after debt & savings: income minus what goes to debt and savings.
+     Each uses the plan amount, or what was actually paid/saved if that is more. */
+  const ps = planStats(m), debtBk = catBucket(catById(DEBT_CAT) || { id: DEBT_CAT });
+  const dRow = ps.rows.find(r => r.b.id === debtBk), sRows = ps.rows.filter(r => r.b.type === 'save' && r.b.id !== debtBk);
+  const debtPlan = dRow ? dRow.planned : 0, debtPaid = dRow ? dRow.actual : 0, debtUsed = Math.max(debtPlan, debtPaid);
+  const savPlan = sRows.reduce((t, r) => t + r.planned, 0), savDone = sRows.reduce((t, r) => t + Math.max(0, r.actual), 0);
+  const savUsed = sRows.reduce((t, r) => t + Math.max(r.planned, Math.max(0, r.actual)), 0);
+  const left = Math.round(ps.inc) - Math.round(debtUsed) - Math.round(savUsed);
+  const leftCard = `<section class="card ${left < 0 ? 'over' : ''}"><div class="label">Left after debt &amp; savings · ${monthLabel(m)}</div>
+    <div class="big ${left < 0 ? 'neg' : 'pos'}">${fmt(left)}</div>
+    <div class="sep"></div>
+    <div class="row"><span>Income</span><b class="pos">${fmt(ps.inc)}</b></div>
+    <div class="row" style="margin-top:6px"><span>Debt${dRow ? ` <span class="small">${dRow.b.pct}%</span>` : ''}<div class="small">Plan ${fmt(debtPlan)} · paid ${fmt(debtPaid)}</div></span><b class="neg">−${fmt(debtUsed)}</b></div>
+    <div class="row" style="margin-top:6px"><span>Savings${sRows.length ? ` <span class="small">${round2(sRows.reduce((t, r) => t + r.b.pct, 0))}%</span>` : ''}<div class="small">Plan ${fmt(savPlan)} · saved ${fmt(savDone)}</div></span><b class="neg">−${fmt(savUsed)}</b></div>
+    <div class="hint">Uses your plan amount, or what you actually paid or saved if that's more.</div>
+    </section>`;
   const goalsCard = `<section class="card"><div class="row"><div class="label" style="margin:0">Savings goals${until ? ' · end of ' + monthShort(m) : ''}</div><button class="link" data-act="gotoGoals">See all</button></div>
     ${goals.length ? goals.map(g => { const b = goalBal(g.id, until), hasT = g.target > 0, p = hasT ? b / g.target * 100 : 0; return `<div style="margin-top:10px">
       <div class="row"><span style="font-weight:600">${esc(g.name)}</span><span class="small">${hasT ? `${fmt(b, g.currency)} / ${fmt(g.target, g.currency)} · ${Math.floor(p)}%` : `<b class="pos">${fmt(b, g.currency)}</b> saved`}</span></div>${hasT ? bar(p, 'thin') : ''}</div>`; }).join('')
@@ -773,7 +789,7 @@ function viewHome(){
       <div class="sep"></div>
       <div class="row small"><span>Income <b class="pos">${fmt(st.inc)}</b></span><span>Net <b class="${st.net < 0 ? 'neg' : 'pos'}">${fmtSigned(st.net)}</b></span></div>
       <div class="ratenote">${esc(rateLine())}</div>
-    </section>` + incomeCard + budgetCard + goalsCard;
+    </section>` + incomeCard + leftCard + budgetCard + goalsCard;
 }
 
 /* ---------------- TRANSACTIONS ---------------- */
